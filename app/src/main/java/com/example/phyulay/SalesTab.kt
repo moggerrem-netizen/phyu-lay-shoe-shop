@@ -2,58 +2,203 @@ package com.example.phyulay
 
 import android.bluetooth.BluetoothDevice
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.PointOfSale
+import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.SaveAlt
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SalesHistoryTab(sales: List<Sale>) {
-    var selected by remember { mutableStateOf<Sale?>(null) }
-    val fmt = remember { SimpleDateFormat("dd/MM/yyyy hh:mm a", Locale.US) }
+fun SalesHistoryScreen(
+    sales: List<Sale>,
+    onBack: () -> Unit
+) {
+    var selectedSale by remember { mutableStateOf<Sale?>(null) }
 
-    if (sales.isEmpty()) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("အရောင်းမှတ်တမ်း မရှိသေးပါ")
-        }
-    } else {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+    val dateFmt = remember { SimpleDateFormat("dd MMM yyyy", Locale.US) }
+    val timeFmt = remember { SimpleDateFormat("hh:mm a", Locale.US) }
+
+    val groupedByDate = sales
+        .groupBy { dateFmt.format(Date(it.timestamp)) }
+        .toList()
+        .sortedByDescending { it.first }
+
+    Column(Modifier.fillMaxSize().background(Cream)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Navy)
+                .padding(horizontal = 12.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            items(sales, key = { it.id }) { s ->
-                Card(
-                    modifier = Modifier.fillMaxWidth().clickable { selected = s }
-                ) {
-                    Column(Modifier.padding(12.dp)) {
-                        Text("Receipt: ${s.receiptNo}", fontWeight = FontWeight.Bold)
-                        Text("Date: ${fmt.format(Date(s.timestamp))}")
-                        Text("Payment: ${s.paymentMethod}")
-                        Text("Total: ${s.total} Ks (Discount: ${s.discountAmount} Ks)")
+            IconButton(onClick = onBack) {
+                Icon(
+                    Icons.Rounded.ArrowBack,
+                    contentDescription = "နောက်သို့",
+                    tint = Color.White
+                )
+            }
+            Text(
+                "စာရင်း",
+                color = Color.White,
+                fontWeight = FontWeight.ExtraBold,
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.weight(1f),
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.width(48.dp))
+        }
+
+        if (groupedByDate.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        Icons.Rounded.ReceiptLong,
+                        contentDescription = null,
+                        tint = Muted,
+                        modifier = Modifier.size(48.dp)
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text("စာရင်း မရှိသေးပါ", color = Muted)
+                }
+            }
+        } else {
+            LazyColumn(Modifier.fillMaxSize().background(SurfaceWhite)) {
+                groupedByDate.forEach { (dateLabel, daySales) ->
+                    item(key = "date_$dateLabel") {
+                        Text(
+                            dateLabel,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Navy,
+                            modifier = Modifier.padding(
+                                start = 16.dp,
+                                end = 16.dp,
+                                top = 16.dp,
+                                bottom = 6.dp
+                            )
+                        )
+                    }
+                    items(daySales, key = { it.id }) { s ->
+                        TransactionRow(
+                            sale = s,
+                            timeText = timeFmt.format(Date(s.timestamp)),
+                            onClick = { selectedSale = s }
+                        )
                     }
                 }
             }
         }
     }
 
-    val sel = selected
+    val sel = selectedSale
     if (sel != null) {
-        ReceiptDialog(sale = sel, onDismiss = { selected = null })
+        ReceiptDialog(sale = sel, onDismiss = { selectedSale = null })
     }
+}
+
+@Composable
+private fun TransactionRow(
+    sale: Sale,
+    timeText: String,
+    onClick: () -> Unit
+) {
+    val summaryItems = sale.items.joinToString(", ") {
+        "${it.itemCode} (Size ${it.size}) ×${it.qty}"
+    }
+    val payInfo = if (sale.paymentRef.isNotBlank()) {
+        "${sale.paymentMethod} • Ref ${sale.paymentRef}"
+    } else sale.paymentMethod
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(SurfaceWhite)
+            .clickable { onClick() }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(RoundedCornerShape(50))
+                .background(Color(0xFFEEF2F6)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Rounded.PointOfSale,
+                contentDescription = null,
+                tint = Navy,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+
+        Spacer(Modifier.width(12.dp))
+
+        Column(Modifier.weight(1f)) {
+            Text(
+                sale.receiptNo,
+                fontWeight = FontWeight.Bold,
+                color = Navy,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                "$payInfo • $summaryItems",
+                style = MaterialTheme.typography.bodySmall,
+                color = Muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+        }
+
+        Spacer(Modifier.width(8.dp))
+
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                "+ ${sale.total} Ks",
+                fontWeight = FontWeight.ExtraBold,
+                color = Emerald,
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Text(
+                timeText,
+                style = MaterialTheme.typography.labelSmall,
+                color = Muted,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+        }
+    }
+    HorizontalDivider(color = Color(0xFFF1F5F9), thickness = 1.dp)
 }
 
 @Composable
@@ -65,117 +210,209 @@ fun ReceiptDialog(sale: Sale, onDismiss: () -> Unit) {
     var showPrinters by remember { mutableStateOf(false) }
     var printers by remember { mutableStateOf<List<BluetoothDevice>>(emptyList()) }
     var printing by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("ဘောက်ချာ") },
+        containerColor = Cream,
+        shape = RoundedCornerShape(22.dp),
+        title = {
+            Text(
+                "ဘောက်ချာ",
+                fontWeight = FontWeight.ExtraBold,
+                color = Navy
+            )
+        },
         text = {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState())
             ) {
-                Text(
-                    "Phyu Lay Shoe Shop",
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    "ဖိနပ်ဆိုင်",
-                    style = MaterialTheme.typography.bodySmall
-                )
-                Spacer(Modifier.height(6.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                // Paper Receipt Card
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xFFFFFDF9))
+                        .padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("Ref No: ${sale.receiptNo}", style = MaterialTheme.typography.bodySmall)
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("Date: ${fmt.format(Date(sale.timestamp))}", style = MaterialTheme.typography.bodySmall)
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("Payment: ${sale.paymentMethod}", style = MaterialTheme.typography.bodySmall)
-                }
+                    Text(
+                        "PHYU LAY",
+                        fontWeight = FontWeight.ExtraBold,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Navy
+                    )
+                    Text("BKK Fashion", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    Spacer(Modifier.height(8.dp))
 
-                Text("--------------------------------", textAlign = TextAlign.Center)
+                    Text(
+                        "--------------------------------",
+                        color = Muted,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Spacer(Modifier.height(6.dp))
 
-                sale.items.forEach { item ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(
-                            "${item.name} (${item.size}) x${item.qty}",
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodySmall
+                        Text("Ref No:", style = MaterialTheme.typography.bodySmall, color = Muted)
+                        Text(sale.receiptNo, style = MaterialTheme.typography.bodySmall, color = Navy, fontWeight = FontWeight.Bold)
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("Date:", style = MaterialTheme.typography.bodySmall, color = Muted)
+                        Text(fmt.format(Date(sale.timestamp)), style = MaterialTheme.typography.bodySmall, color = Navy)
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("Payment:", style = MaterialTheme.typography.bodySmall, color = Muted)
+                        val payText = if (sale.paymentRef.isNotBlank())
+                            "${sale.paymentMethod} (${sale.paymentRef})"
+                        else sale.paymentMethod
+                        Text(payText, style = MaterialTheme.typography.bodySmall, color = Navy)
+                    }
+
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "--------------------------------",
+                        color = Muted,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Spacer(Modifier.height(6.dp))
+
+                    sale.items.forEach { item ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                "${item.itemCode} (${item.size}) x${item.qty}",
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Navy
+                            )
+                            Text(
+                                "${item.price * item.qty}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Navy,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "--------------------------------",
+                        color = Muted,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Spacer(Modifier.height(6.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("စုစုပေါင်း", style = MaterialTheme.typography.bodySmall, color = Muted)
+                        Text("${sale.subtotal} Ks", style = MaterialTheme.typography.bodySmall, color = Navy)
+                    }
+                    if (sale.discountAmount > 0) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("လျှော့စျေး", style = MaterialTheme.typography.bodySmall, color = Muted)
+                            Text("-${sale.discountAmount} Ks", style = MaterialTheme.typography.bodySmall, color = Rose)
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("ကျသင့်ငွေ", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.ExtraBold, color = Navy)
+                        Text("${sale.total} Ks", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.ExtraBold, color = GoldDark)
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("ရှင်းပြီးငွေ", style = MaterialTheme.typography.bodySmall, color = Muted)
+                        Text("${sale.paid} Ks", style = MaterialTheme.typography.bodySmall, color = Navy)
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("ပြန်အမ်းငွေ", style = MaterialTheme.typography.bodySmall, color = Muted)
+                        Text("${sale.change} Ks", style = MaterialTheme.typography.bodySmall, color = Navy)
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "Thank You",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Muted,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                Spacer(Modifier.height(14.dp))
+
+                // Button 1: Save to Phone (Gold, full width)
+                Button(
+                    enabled = !saving,
+                    onClick = {
+                        saving = true
+                        scope.launch {
+                            val res = ReceiptHelper.saveReceiptToDownloads(context, sale)
+                            saving = false
+                            res.onSuccess { path ->
+                                Toast.makeText(
+                                    context,
+                                    "သိမ်းဆည်းပြီးပါပြီ — $path",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }.onFailure { err ->
+                                Toast.makeText(
+                                    context,
+                                    "Save Error: ${err.message}",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Gold2,
+                        contentColor = EspressoDark
+                    ),
+                    shape = RoundedCornerShape(13.dp),
+                    modifier = Modifier.fillMaxWidth().height(50.dp)
+                ) {
+                    if (saving) {
+                        CircularProgressIndicator(
+                            color = EspressoDark,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(20.dp)
                         )
-                        Text("${item.price * item.qty}", style = MaterialTheme.typography.bodySmall)
+                    } else {
+                        Icon(Icons.Rounded.SaveAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("ဖုန်းထဲသိမ်းမည်", fontWeight = FontWeight.ExtraBold)
                     }
-                }
-
-                Text("--------------------------------", textAlign = TextAlign.Center)
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("စုစုပေါင်း")
-                    Text("${sale.subtotal} Ks")
-                }
-                if (sale.discountAmount > 0) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("လျှော့စျေး")
-                        Text("-${sale.discountAmount} Ks")
-                    }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("ကျသင့်ငွေ", fontWeight = FontWeight.Bold)
-                    Text("${sale.total} Ks", fontWeight = FontWeight.Bold)
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("ရှင်းပြီးငွေ")
-                    Text("${sale.paid} Ks")
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("ပြန်အမ်းငွေ")
-                    Text("${sale.change} Ks")
                 }
 
                 Spacer(Modifier.height(10.dp))
-                Text("အဝယ်အတွက် ကျေးဇူးတင်ပါသည်", style = MaterialTheme.typography.bodySmall)
-            }
-        },
-        confirmButton = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = {
-                        try {
-                            ReceiptHelper.shareReceipt(context, sale)
-                        } catch (e: Exception) {
-                            Toast.makeText(context, "Share Error: ${e.message}", Toast.LENGTH_LONG).show()
-                        }
-                    }) { Text("📤 PDF မျှဝေ") }
 
-                    Button(onClick = {
+                // Button 2: Print (Navy bg + Gold text, full width)
+                Button(
+                    onClick = {
                         printers = ReceiptHelper.getPairedPrinters()
                         if (printers.isEmpty()) {
                             Toast.makeText(
@@ -186,17 +423,37 @@ fun ReceiptDialog(sale: Sale, onDismiss: () -> Unit) {
                         } else {
                             showPrinters = true
                         }
-                    }) { Text("🖨️ ပရင့်") }
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Navy,
+                        contentColor = Gold
+                    ),
+                    shape = RoundedCornerShape(13.dp),
+                    modifier = Modifier.fillMaxWidth().height(50.dp)
+                ) {
+                    Icon(Icons.Rounded.Print, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("ပရင့်ထုတ်မည်", fontWeight = FontWeight.ExtraBold)
                 }
-                TextButton(onClick = onDismiss) { Text("ပိတ်မည်") }
+
+                Spacer(Modifier.height(4.dp))
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("ပိတ်မည်", color = Muted, fontWeight = FontWeight.Bold)
+                }
             }
-        }
+        },
+        confirmButton = {}
     )
 
     if (showPrinters) {
         AlertDialog(
             onDismissRequest = { showPrinters = false },
-            title = { Text("Printer ရွေးပါ") },
+            containerColor = SurfaceWhite,
+            shape = RoundedCornerShape(20.dp),
+            title = { Text("Printer ရွေးပါ", fontWeight = FontWeight.Bold, color = Navy) },
             text = {
                 Column {
                     printers.forEach { dev ->
@@ -206,7 +463,7 @@ fun ReceiptDialog(sale: Sale, onDismiss: () -> Unit) {
                             onClick = {
                                 printing = true
                                 scope.launch {
-                                    val res = ReceiptHelper.printToBluetooth(context, sale, dev)
+                                    val res = ReceiptHelper.printToBluetooth(sale, dev)
                                     printing = false
                                     showPrinters = false
                                     Toast.makeText(
@@ -218,13 +475,15 @@ fun ReceiptDialog(sale: Sale, onDismiss: () -> Unit) {
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(name)
+                            Text(name, color = Navy, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showPrinters = false }) { Text("ပိတ်") }
+                TextButton(onClick = { showPrinters = false }) {
+                    Text("ပိတ်", color = GoldDark, fontWeight = FontWeight.Bold)
+                }
             }
         )
     }
