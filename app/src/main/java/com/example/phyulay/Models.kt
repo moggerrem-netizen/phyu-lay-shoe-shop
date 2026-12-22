@@ -12,7 +12,9 @@ data class Product(
     val name: String = "",
     val price: Int = 0,
     val size: String = "",
-    val stock: Int = 0
+    val stock: Int = 0,
+    val barcode: String = "",
+    val brand: String = ""
 )
 
 data class SaleItem(
@@ -34,5 +36,6 @@ data class Sale(
     val total: Int = 0,
     val paid: Int = 0,
     val change: Int = 0,
+    val paymentMethod: String = "Cash",
     val timestamp: Long = System.currentTimeMillis()
 )
