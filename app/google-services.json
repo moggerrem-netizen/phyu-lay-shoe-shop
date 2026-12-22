@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "832519325378",
+    "project_id": "phyu-lay-8dd9e",
+    "storage_bucket": "phyu-lay-8dd9e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:832519325378:android:2c736c00a6c1cf8584dd5b",
+        "android_client_info": {
+          "package_name": "com.example.phyulay"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCRtRUTXlFR5Q17cdPGSGXjAS1w6MKfs94"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
