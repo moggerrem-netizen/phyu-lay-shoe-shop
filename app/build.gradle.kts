@@ -12,8 +12,8 @@ android {
         applicationId = "com.example.phyulay"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "2.0"
     }
 
     buildFeatures { compose = true }
@@ -38,4 +38,7 @@ dependencies {
     implementation("com.google.firebase:firebase-auth-ktx")
     implementation("com.google.firebase:firebase-firestore-ktx")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
+
+    // Barcode / QR Scanner
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
 }
