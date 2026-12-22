@@ -10,18 +10,28 @@ data class UserProfile(
 data class Product(
     val id: String = "",
     val itemCode: String = "",
+    val categoryName: String = "",
     val price: Int = 0,
     val size: String = "",
-    val stock: Int = 0
+    val color: String = "",
+    val stock: Int = 0,
+    val typePrefix: String = "M" // M = ကျားဝတ်, W = မဝတ်, C = ကလေးဝတ်
 )
 
 data class SaleItem(
     val productId: String = "",
     val itemCode: String = "",
+    val categoryName: String = "",
     val size: String = "",
+    val color: String = "",
     val price: Int = 0,
     val qty: Int = 0
-)
+) {
+    fun displayLabel(): String {
+        val c = if (color.isNotBlank()) " $color" else ""
+        return "$categoryName size-$size$c x$qty"
+    }
+}
 
 data class Sale(
     val id: String = "",
