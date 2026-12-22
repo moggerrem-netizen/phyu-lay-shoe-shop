@@ -3,10 +3,10 @@ package com.example.phyulay
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -17,7 +17,21 @@ import kotlinx.coroutines.tasks.await
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme { AuthFlow() } }
+        setContent {
+            PhyuLayTheme {
+                AppRootWithSplash()
+            }
+        }
+    }
+}
+
+@Composable
+fun AppRootWithSplash() {
+    val auth = remember { FirebaseAuth.getInstance() }
+    val isLoggedIn = remember { auth.currentUser != null }
+
+    AppLaunchWithAnimation(isLoggedIn = isLoggedIn) {
+        AuthFlow()
     }
 }
 
@@ -50,9 +64,13 @@ fun AuthFlow() {
     }
 
     when {
-        loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
+        loading -> Box(
+            modifier = Modifier.fillMaxSize().background(EspressoDark),
+            contentAlignment = Alignment.Center
+        ) {
+            CircularProgressIndicator(color = Gold2)
         }
+
         user == null -> AuthScreen(
             onDone = { user = auth.currentUser },
             auth = auth,
@@ -61,11 +79,15 @@ fun AuthFlow() {
             error = error,
             setError = { error = it }
         )
+
         else -> {
             val p = profile
             if (p == null) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                Box(
+                    modifier = Modifier.fillMaxSize().background(EspressoDark),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = Gold2)
                 }
             } else {
                 ShopMainScreen(profile = p, onLogout = {
