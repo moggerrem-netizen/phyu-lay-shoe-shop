@@ -41,6 +41,7 @@ fun ShopMainScreen(profile: UserProfile, onLogout: () -> Unit) {
 
     var selectedTab by remember { mutableIntStateOf(if (isOwner) 0 else 2) }
     var showHistoryFromDashboard by remember { mutableStateOf(false) }
+    var showCalendarFromDashboard by remember { mutableStateOf(false) }
 
     var products by remember { mutableStateOf<List<Product>>(emptyList()) }
     var sales by remember { mutableStateOf<List<Sale>>(emptyList()) }
@@ -72,16 +73,30 @@ fun ShopMainScreen(profile: UserProfile, onLogout: () -> Unit) {
         }
     }
 
+    // Dashboard မှ Calendar သို့
+    if (showCalendarFromDashboard) {
+        CalendarScreen(
+            sales = sales,
+            onBack = { showCalendarFromDashboard = false }
+        )
+        return
+    }
+
+    // Dashboard မှ စာရင်း သို့
     if (showHistoryFromDashboard) {
         SalesHistoryScreen(
             sales = sales,
+            shopId = shopId,
+            isOwner = isOwner,
             onBack = { showHistoryFromDashboard = false }
         )
         return
     }
 
     Scaffold(
+        modifier = Modifier.fillMaxSize().imePadding(),
         containerColor = Cream,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -103,7 +118,10 @@ fun ShopMainScreen(profile: UserProfile, onLogout: () -> Unit) {
             )
         },
         bottomBar = {
-            NavigationBar(containerColor = SurfaceWhite) {
+            NavigationBar(
+                containerColor = SurfaceWhite,
+                windowInsets = NavigationBarDefaults.windowInsets
+            ) {
                 if (isOwner) {
                     NavigationBarItem(
                         selected = selectedTab == 0,
@@ -161,17 +179,25 @@ fun ShopMainScreen(profile: UserProfile, onLogout: () -> Unit) {
             }
         }
     ) { padding ->
-        Box(Modifier.padding(padding).fillMaxSize()) {
+        Box(
+            Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .consumeWindowInsets(padding)
+        ) {
             when (selectedTab) {
                 0 -> DashboardTab(
                     products = products,
                     sales = sales,
-                    onOpenHistory = { showHistoryFromDashboard = true }
+                    onOpenHistory = { showHistoryFromDashboard = true },
+                    onOpenCalendar = { showCalendarFromDashboard = true }
                 )
                 1 -> ProductsTab(shopId, products, db, isOwner)
                 2 -> PosTab(shopId, products, db, scope, context)
                 3 -> SalesHistoryScreen(
                     sales = sales,
+                    shopId = shopId,
+                    isOwner = isOwner,
                     onBack = { selectedTab = 0 }
                 )
             }
@@ -183,7 +209,8 @@ fun ShopMainScreen(profile: UserProfile, onLogout: () -> Unit) {
 fun DashboardTab(
     products: List<Product>,
     sales: List<Sale>,
-    onOpenHistory: () -> Unit
+    onOpenHistory: () -> Unit,
+    onOpenCalendar: () -> Unit
 ) {
     val todayFmt = remember { SimpleDateFormat("yyyyMMdd", Locale.US) }
     val today = todayFmt.format(Date())
@@ -199,6 +226,7 @@ fun DashboardTab(
         modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // ယနေ့ အရောင်းအား
         item {
             Box(
                 modifier = Modifier
@@ -224,26 +252,45 @@ fun DashboardTab(
             }
         }
 
+        // ယခုလ အရောင်းအား (နှိပ်ရင် Calendar)
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
                 shape = RoundedCornerShape(18.dp),
                 border = BorderStroke(1.dp, LineGray),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().clickable { onOpenCalendar() }
             ) {
-                Column(Modifier.padding(16.dp)) {
-                    Text("ယခုလ အရောင်းအား", style = MaterialTheme.typography.bodySmall, color = Muted)
-                    Text(
-                        "$monthTotal Ks",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Navy,
-                        modifier = Modifier.padding(top = 4.dp)
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("ယခုလ အရောင်းအား", style = MaterialTheme.typography.bodySmall, color = Muted)
+                        Text(
+                            "$monthTotal Ks",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Navy,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                        Text(
+                            "Calendar ကြည့်ရန် နှိပ်ပါ",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = GoldDark,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+                    Icon(
+                        Icons.Rounded.ChevronRight,
+                        contentDescription = null,
+                        tint = Muted
                     )
                 }
             }
         }
 
+        // စာရင်း ကတ်
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
@@ -291,6 +338,7 @@ fun DashboardTab(
             }
         }
 
+        // Low Stock Alert
         item {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -333,8 +381,10 @@ fun DashboardTab(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
+                            val title = p.categoryName.ifBlank { p.itemCode }
+                            val colorStr = if (p.color.isNotBlank()) " • ${p.color}" else ""
                             Text(
-                                "${p.itemCode} — Size ${p.size}",
+                                "$title — Size ${p.size}$colorStr",
                                 fontWeight = FontWeight.Bold,
                                 color = Navy
                             )
