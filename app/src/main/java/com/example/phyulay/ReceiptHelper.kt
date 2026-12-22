@@ -28,22 +28,21 @@ object ReceiptHelper {
 
     private val fmt = SimpleDateFormat("dd/MM/yyyy hh:mm a", Locale.US)
 
-    // ဘောက်ချာ Bitmap ဆွဲခြင်း
     fun buildReceiptBitmap(sale: Sale): Bitmap {
         val width = 720
-        val height = 980 + sale.items.size * 55
+        val height = 1020 + sale.items.size * 58
         val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         canvas.drawColor(Color.WHITE)
 
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            textSize = 26f
+            textSize = 25f
             typeface = Typeface.DEFAULT
         }
         val bold = Paint(paint).apply {
             typeface = Typeface.DEFAULT_BOLD
-            textSize = 30f
+            textSize = 27f
         }
         val titlePaint = Paint(bold).apply {
             textAlign = Paint.Align.CENTER
@@ -55,20 +54,19 @@ object ReceiptHelper {
 
         var y = 56f
         canvas.drawText("PHYU LAY", width / 2f, y, titlePaint)
-        y += 36f
+        y += 34f
         canvas.drawText("BKK Fashion", width / 2f, y, Paint(paint).apply {
             textAlign = Paint.Align.CENTER
             textSize = 22f
         })
         y += 40f
         canvas.drawText("----------------------------------------------", 30f, y, paint)
-        y += 40f
+        y += 38f
 
         canvas.drawText("Ref No: ${sale.receiptNo}", 30f, y, paint)
-        y += 36f
+        y += 34f
         canvas.drawText("Date: ${fmt.format(Date(sale.timestamp))}", 30f, y, paint)
-        y += 36f
-
+        y += 34f
         val payText = if (sale.paymentRef.isNotBlank())
             "${sale.paymentMethod} (Ref ${sale.paymentRef})"
         else sale.paymentMethod
@@ -76,38 +74,39 @@ object ReceiptHelper {
         y += 34f
 
         canvas.drawText("----------------------------------------------", 30f, y, paint)
-        y += 42f
+        y += 40f
 
         sale.items.forEach { item ->
-            canvas.drawText("${item.itemCode} (Size ${item.size}) x${item.qty}", 30f, y, bold)
+            val label = item.displayLabel()
+            canvas.drawText(label, 30f, y, bold)
             canvas.drawText("${item.price * item.qty} Ks", width - 30f, y, rightBold)
-            y += 48f
+            y += 52f
         }
 
         canvas.drawText("----------------------------------------------", 30f, y, paint)
-        y += 42f
+        y += 40f
 
         canvas.drawText("စုစုပေါင်း", 30f, y, paint)
         canvas.drawText("${sale.subtotal} Ks", width - 30f, y, right)
-        y += 38f
+        y += 36f
 
         if (sale.discountAmount > 0) {
             canvas.drawText("လျှော့စျေး", 30f, y, paint)
             canvas.drawText("-${sale.discountAmount} Ks", width - 30f, y, right)
-            y += 38f
+            y += 36f
         }
 
         canvas.drawText("ကျသင့်ငွေ", 30f, y, bold)
         canvas.drawText("${sale.total} Ks", width - 30f, y, rightBold)
-        y += 40f
+        y += 38f
 
         canvas.drawText("ရှင်းပြီးငွေ", 30f, y, paint)
         canvas.drawText("${sale.paid} Ks", width - 30f, y, right)
-        y += 38f
+        y += 36f
 
         canvas.drawText("ပြန်အမ်းငွေ", 30f, y, paint)
         canvas.drawText("${sale.change} Ks", width - 30f, y, right)
-        y += 52f
+        y += 50f
 
         canvas.drawText("Thank You", width / 2f, y, center)
         return bmp
@@ -127,7 +126,6 @@ object ReceiptHelper {
         return out.toByteArray()
     }
 
-    // ဖုန်းထဲ Downloads/PhyuLay သို့ တိုက်ရိုက်သိမ်းခြင်း
     suspend fun saveReceiptToDownloads(
         context: Context,
         sale: Sale
@@ -172,7 +170,6 @@ object ReceiptHelper {
         }
     }
 
-    // Bluetooth Thermal Printer သို့ ESC/POS Bitmap ပို့ခြင်း
     suspend fun printToBluetooth(
         sale: Sale,
         device: BluetoothDevice
@@ -196,7 +193,9 @@ object ReceiptHelper {
             for (y in 0 until targetH) {
                 for (x in 0 until targetW) {
                     val pixel = scaled.getPixel(x, y)
-                    val isBlack = Color.red(pixel) < 128 && Color.green(pixel) < 128 && Color.blue(pixel) < 128
+                    val isBlack = Color.red(pixel) < 128 &&
+                        Color.green(pixel) < 128 &&
+                        Color.blue(pixel) < 128
                     if (isBlack) {
                         data[y * widthBytes + x / 8] =
                             (data[y * widthBytes + x / 8].toInt() or (0x80 shr (x % 8))).toByte()
