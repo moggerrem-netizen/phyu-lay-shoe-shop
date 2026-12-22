@@ -1,5 +1,7 @@
 package com.example.phyulay
 
+import android.bluetooth.BluetoothDevice
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -10,9 +12,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -38,6 +42,7 @@ fun SalesHistoryTab(sales: List<Sale>) {
                     Column(Modifier.padding(12.dp)) {
                         Text("Receipt: ${s.receiptNo}", fontWeight = FontWeight.Bold)
                         Text("Date: ${fmt.format(Date(s.timestamp))}")
+                        Text("Payment: ${s.paymentMethod}")
                         Text("Total: ${s.total} Ks (Discount: ${s.discountAmount} Ks)")
                     }
                 }
@@ -53,7 +58,14 @@ fun SalesHistoryTab(sales: List<Sale>) {
 
 @Composable
 fun ReceiptDialog(sale: Sale, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val fmt = remember { SimpleDateFormat("dd/MM/yyyy hh:mm a", Locale.US) }
+
+    var showPrinters by remember { mutableStateOf(false) }
+    var printers by remember { mutableStateOf<List<BluetoothDevice>>(emptyList()) }
+    var printing by remember { mutableStateOf(false) }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("ဘောက်ချာ") },
@@ -68,24 +80,32 @@ fun ReceiptDialog(sale: Sale, onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
-                    "(ဆိုင်လိပ်စာ / ဖုန်းနံပါတ် နေရာလွတ်)",
+                    "ဖိနပ်ဆိုင်",
                     style = MaterialTheme.typography.bodySmall
                 )
                 Spacer(Modifier.height(6.dp))
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(
-                        "Ref No: ${sale.receiptNo}",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    Text(
-                        fmt.format(Date(sale.timestamp)),
-                        style = MaterialTheme.typography.bodySmall
-                    )
+                    Text("Ref No: ${sale.receiptNo}", style = MaterialTheme.typography.bodySmall)
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Date: ${fmt.format(Date(sale.timestamp))}", style = MaterialTheme.typography.bodySmall)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Payment: ${sale.paymentMethod}", style = MaterialTheme.typography.bodySmall)
+                }
+
                 Text("--------------------------------", textAlign = TextAlign.Center)
+
                 sale.items.forEach { item ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -96,13 +116,12 @@ fun ReceiptDialog(sale: Sale, onDismiss: () -> Unit) {
                             modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.bodySmall
                         )
-                        Text(
-                            "${item.price * item.qty}",
-                            style = MaterialTheme.typography.bodySmall
-                        )
+                        Text("${item.price * item.qty}", style = MaterialTheme.typography.bodySmall)
                     }
                 }
+
                 Text("--------------------------------", textAlign = TextAlign.Center)
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -140,10 +159,73 @@ fun ReceiptDialog(sale: Sale, onDismiss: () -> Unit) {
                     Text("ပြန်အမ်းငွေ")
                     Text("${sale.change} Ks")
                 }
+
+                Spacer(Modifier.height(10.dp))
+                Text("အဝယ်အတွက် ကျေးဇူးတင်ပါသည်", style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = {
-            Button(onClick = onDismiss) { Text("ပိတ်မည်") }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = {
+                        try {
+                            ReceiptHelper.shareReceipt(context, sale)
+                        } catch (e: Exception) {
+                            Toast.makeText(context, "Share Error: ${e.message}", Toast.LENGTH_LONG).show()
+                        }
+                    }) { Text("📤 PDF မျှဝေ") }
+
+                    Button(onClick = {
+                        printers = ReceiptHelper.getPairedPrinters()
+                        if (printers.isEmpty()) {
+                            Toast.makeText(
+                                context,
+                                "Bluetooth Printer ချိတ်ထားတာ မတွေ့ပါ",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        } else {
+                            showPrinters = true
+                        }
+                    }) { Text("🖨️ ပရင့်") }
+                }
+                TextButton(onClick = onDismiss) { Text("ပိတ်မည်") }
+            }
         }
     )
+
+    if (showPrinters) {
+        AlertDialog(
+            onDismissRequest = { showPrinters = false },
+            title = { Text("Printer ရွေးပါ") },
+            text = {
+                Column {
+                    printers.forEach { dev ->
+                        val name = try { dev.name } catch (e: SecurityException) { "Unknown" }
+                        TextButton(
+                            enabled = !printing,
+                            onClick = {
+                                printing = true
+                                scope.launch {
+                                    val res = ReceiptHelper.printToBluetooth(context, sale, dev)
+                                    printing = false
+                                    showPrinters = false
+                                    Toast.makeText(
+                                        context,
+                                        res.getOrElse { "Error: ${it.message}" },
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(name)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showPrinters = false }) { Text("ပိတ်") }
+            }
+        )
+    }
 }
