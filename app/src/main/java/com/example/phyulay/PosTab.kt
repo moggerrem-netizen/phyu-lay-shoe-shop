@@ -1,7 +1,11 @@
 package com.example.phyulay
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -11,14 +15,20 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
-import kotlin.random.Random
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -30,11 +40,52 @@ fun PosTab(
     context: Context
 ) {
     val cart = remember { mutableStateListOf<SaleItem>() }
+    var search by remember { mutableStateOf("") }
     var discountMode by remember { mutableStateOf("amount") }
     var discountText by remember { mutableStateOf("") }
     var paidText by remember { mutableStateOf("") }
+    var paymentMethod by remember { mutableStateOf("Cash") }
     var lastSale by remember { mutableStateOf<Sale?>(null) }
     var processing by remember { mutableStateOf(false) }
+
+    fun addProduct(p: Product) {
+        val inCart = cart.firstOrNull { it.productId == p.id }?.qty ?: 0
+        if (p.stock <= inCart) return
+        val idx = cart.indexOfFirst { it.productId == p.id }
+        if (idx >= 0) {
+            cart[idx] = cart[idx].copy(qty = cart[idx].qty + 1)
+        } else {
+            cart.add(SaleItem(p.id, p.name, p.size, p.price, 1))
+        }
+    }
+
+    val scanLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
+        val code = result.contents
+        if (!code.isNullOrBlank()) {
+            val found = products.firstOrNull { it.barcode == code || it.id == code }
+            if (found != null) {
+                addProduct(found)
+            } else {
+                Toast.makeText(context, "Barcode မတွေ့ပါ: $code", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    val cameraPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            scanLauncher.launch(ScanOptions().setPrompt("ပစ္စည်း Barcode ကို Scan ပါ"))
+        }
+    }
+
+    val filtered = products.filter {
+        search.isBlank() ||
+            it.name.contains(search, true) ||
+            it.size.contains(search, true) ||
+            it.brand.contains(search, true) ||
+            it.barcode.contains(search, true)
+    }
 
     val subtotal = cart.sumOf { it.price * it.qty }
     val discountVal = discountText.toIntOrNull() ?: 0
@@ -46,13 +97,37 @@ fun PosTab(
     val paid = paidText.toIntOrNull() ?: netTotal
     val change = (paid - netTotal).coerceAtLeast(0)
 
-    Column(modifier = Modifier.fillMaxSize().padding(12.dp)) {
-        Text("ပစ္စည်းရွေးပါ", fontWeight = FontWeight.Bold)
+    Column(modifier = Modifier.fillMaxSize().padding(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = search,
+                onValueChange = { search = it },
+                label = { Text("ရှာဖွေရန် (အမည်/Size/Barcode)") },
+                singleLine = true,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(Modifier.width(8.dp))
+            Button(onClick = {
+                val hasPerm = ContextCompat.checkSelfPermission(
+                    context, Manifest.permission.CAMERA
+                ) == PackageManager.PERMISSION_GRANTED
+                if (hasPerm) {
+                    scanLauncher.launch(ScanOptions().setPrompt("ပစ္စည်း Barcode ကို Scan ပါ"))
+                } else {
+                    cameraPermission.launch(Manifest.permission.CAMERA)
+                }
+            }) {
+                Text("📷 Scan")
+            }
+        }
+
+        Spacer(Modifier.height(6.dp))
+
         LazyColumn(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            items(products, key = { it.id }) { p ->
+            items(filtered, key = { it.id }) { p ->
                 val inCart = cart.firstOrNull { it.productId == p.id }?.qty ?: 0
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Row(
@@ -61,21 +136,12 @@ fun PosTab(
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text(p.name, fontWeight = FontWeight.Bold)
-                            Text("Size ${p.size} • ${p.price} Ks • Stock ${p.stock}")
+                            Text("${p.brand} ${p.size} • ${p.price} Ks • Stock ${p.stock}")
                         }
                         Button(
                             enabled = p.stock > inCart,
-                            onClick = {
-                                val idx = cart.indexOfFirst { it.productId == p.id }
-                                if (idx >= 0) {
-                                    cart[idx] = cart[idx].copy(qty = cart[idx].qty + 1)
-                                } else {
-                                    cart.add(SaleItem(p.id, p.name, p.size, p.price, 1))
-                                }
-                            }
-                        ) {
-                            Text("ထည့်")
-                        }
+                            onClick = { addProduct(p) }
+                        ) { Text("ထည့်") }
                     }
                 }
             }
@@ -85,50 +151,81 @@ fun PosTab(
 
         Column(
             modifier = Modifier
-                .heightIn(max = 300.dp)
+                .heightIn(max = 310.dp)
                 .verticalScroll(rememberScrollState())
         ) {
             if (cart.isNotEmpty()) {
-                Text(
-                    "Cart (${cart.sumOf { it.qty }} ခု)",
-                    fontWeight = FontWeight.Bold
-                )
-                cart.forEach { item ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Cart (${cart.sumOf { it.qty }} ခု)", fontWeight = FontWeight.Bold)
+                    TextButton(onClick = { cart.clear() }) { Text("ရှင်းမည်") }
+                }
+
+                cart.toList().forEach { item ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            "${item.name} (${item.size}) x${item.qty}",
-                            modifier = Modifier.weight(1f)
-                        )
-                        Text("${item.price * item.qty} Ks")
+                        Column(Modifier.weight(1f)) {
+                            Text("${item.name} (${item.size})", fontWeight = FontWeight.Bold)
+                            Text("${item.price} x ${item.qty} = ${item.price * item.qty} Ks")
+                        }
+                        IconButton(onClick = {
+                            val idx = cart.indexOfFirst { it.productId == item.productId }
+                            if (idx >= 0) {
+                                if (cart[idx].qty > 1) {
+                                    cart[idx] = cart[idx].copy(qty = cart[idx].qty - 1)
+                                } else {
+                                    cart.removeAt(idx)
+                                }
+                            }
+                        }) { Text("➖") }
+                        IconButton(onClick = {
+                            val prod = products.firstOrNull { it.id == item.productId }
+                            if (prod != null) addProduct(prod)
+                        }) { Text("➕") }
                     }
                 }
                 Spacer(Modifier.height(6.dp))
             }
 
-            Text("Discount ရွေးပါ")
+            Text("ငွေပေးချေမှုပုံစံ", fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("Cash", "KPay", "WavePay").forEach { m ->
+                    FilterChip(
+                        selected = paymentMethod == m,
+                        onClick = { paymentMethod = m },
+                        label = { Text(m) }
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(4.dp))
+            Text("Discount", fontWeight = FontWeight.Bold)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 FilterChip(
                     selected = discountMode == "amount",
                     onClick = { discountMode = "amount" },
-                    label = { Text("ငွေပမာဏ") }
+                    label = { Text("Ks") }
                 )
                 Spacer(Modifier.width(6.dp))
                 FilterChip(
                     selected = discountMode == "percent",
                     onClick = { discountMode = "percent" },
-                    label = { Text("ရာခိုင်နှုန်း %") }
+                    label = { Text("%") }
+                )
+                Spacer(Modifier.width(8.dp))
+                OutlinedTextField(
+                    value = discountText,
+                    onValueChange = { discountText = it.filter { c -> c.isDigit() } },
+                    label = { Text(if (discountMode == "percent") "%" else "Ks") },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
                 )
             }
-            OutlinedTextField(
-                value = discountText,
-                onValueChange = { discountText = it.filter { c -> c.isDigit() } },
-                label = { Text(if (discountMode == "percent") "Discount %" else "Discount Ks") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
 
             Spacer(Modifier.height(4.dp))
             Text("စုစုပေါင်း: $subtotal Ks")
@@ -142,11 +239,11 @@ fun PosTab(
             OutlinedTextField(
                 value = paidText,
                 onValueChange = { paidText = it.filter { c -> c.isDigit() } },
-                label = { Text("ရှင်းပြီးငွေ") },
+                label = { Text("ရှင်းပြီးငွေ (Cash ဖြစ်လျှင်)") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
-            if (paidText.isNotBlank()) {
+            if (paymentMethod == "Cash" && paidText.isNotBlank()) {
                 Text("ပြန်အမ်းငွေ: $change Ks")
             }
 
@@ -160,7 +257,9 @@ fun PosTab(
                         try {
                             val saleRef = db.collection("shops")
                                 .document(shopId).collection("sales").document()
-                            val receiptNo = "PL-${Random.nextInt(100000, 999999)}"
+                            val datePart = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
+                            val receiptNo = "PL-$datePart-${(1000..9999).random()}"
+
                             val sale = Sale(
                                 id = saleRef.id,
                                 receiptNo = receiptNo,
@@ -170,8 +269,9 @@ fun PosTab(
                                 discountValue = discountVal,
                                 discountAmount = discountAmount,
                                 total = netTotal,
-                                paid = paid,
-                                change = change,
+                                paid = if (paymentMethod == "Cash") paid else netTotal,
+                                change = if (paymentMethod == "Cash") change else 0,
+                                paymentMethod = paymentMethod,
                                 timestamp = System.currentTimeMillis()
                             )
 
@@ -194,11 +294,7 @@ fun PosTab(
                             paidText = ""
                             lastSale = sale
                         } catch (e: Exception) {
-                            Toast.makeText(
-                                context,
-                                "Error: ${e.message}",
-                                Toast.LENGTH_LONG
-                            ).show()
+                            Toast.makeText(context, "Error: ${e.message}", Toast.LENGTH_LONG).show()
                         }
                         processing = false
                     }
