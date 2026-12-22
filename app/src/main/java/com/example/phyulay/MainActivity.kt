@@ -29,7 +29,6 @@ import java.util.Date
 import java.util.Locale
 import kotlin.random.Random
 
-// ---------------- Models ----------------
 data class UserProfile(
     val uid: String = "",
     val email: String = "",
@@ -58,7 +57,7 @@ data class Sale(
     val receiptNo: String = "",
     val items: List<SaleItem> = emptyList(),
     val subtotal: Int = 0,
-    val discountType: String = "none", // "none", "percent", "amount"
+    val discountType: String = "none",
     val discountValue: Int = 0,
     val discountAmount: Int = 0,
     val total: Int = 0,
@@ -67,7 +66,6 @@ data class Sale(
     val timestamp: Long = System.currentTimeMillis()
 )
 
-// ---------------- Main Activity ----------------
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -109,8 +107,11 @@ fun AuthFlow() {
         }
         user == null -> AuthScreen(
             onDone = { user = auth.currentUser },
-            auth = auth, db = db, scope = scope,
-            error = error, setError = { error = it }
+            auth = auth,
+            db = db,
+            scope = scope,
+            error = error,
+            setError = { error = it }
         )
         else -> {
             val p = profile
@@ -120,14 +121,14 @@ fun AuthFlow() {
                 }
             } else {
                 ShopMainScreen(profile = p, onLogout = {
-                    auth.signOut(); user = null
+                    auth.signOut()
+                    user = null
                 })
             }
         }
     }
 }
 
-// ---------------- Auth Screen ----------------
 @Composable
 fun AuthScreen(
     onDone: () -> Unit,
@@ -154,14 +155,18 @@ fun AuthScreen(
         )
         Spacer(Modifier.height(16.dp))
         OutlinedTextField(
-            value = email, onValueChange = { email = it.trim() },
-            label = { Text("Email") }, singleLine = true,
+            value = email,
+            onValueChange = { email = it.trim() },
+            label = { Text("Email") },
+            singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
-            value = password, onValueChange = { password = it },
-            label = { Text("Password") }, singleLine = true,
+            value = password,
+            onValueChange = { password = it },
+            label = { Text("Password") },
+            singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth()
         )
@@ -170,23 +175,33 @@ fun AuthScreen(
             Spacer(Modifier.height(12.dp))
             Text("အခန်းကဏ္ဍ ရွေးပါ")
             Row(verticalAlignment = Alignment.CenterVertically) {
-                RadioButton(selected = role == "owner", onClick = { role = "owner" })
+                RadioButton(
+                    selected = role == "owner",
+                    onClick = { role = "owner" }
+                )
                 Text("ဆိုင်ရှင်")
                 Spacer(Modifier.width(12.dp))
-                RadioButton(selected = role == "staff", onClick = { role = "staff" })
+                RadioButton(
+                    selected = role == "staff",
+                    onClick = { role = "staff" }
+                )
                 Text("ဝန်ထမ်း")
             }
             if (role == "owner") {
                 OutlinedTextField(
-                    value = shopName, onValueChange = { shopName = it },
-                    label = { Text("ဆိုင်နာမည်") }, singleLine = true,
+                    value = shopName,
+                    onValueChange = { shopName = it },
+                    label = { Text("ဆိုင်နာမည်") },
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
             } else {
                 OutlinedTextField(
-                    value = shopId, onValueChange = { shopId = it.trim() },
+                    value = shopId,
+                    onValueChange = { shopId = it.trim() },
                     label = { Text("Shop ID") },
-                    singleLine = true, modifier = Modifier.fillMaxWidth()
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }
@@ -213,9 +228,15 @@ fun AuthScreen(
                                 ).await()
                                 shopRef.set(mapOf("name" to shopName, "ownerUid" to uid)).await()
                             } else {
-                                if (shopId.isBlank()) { setError("Shop ID ထည့်ပါ"); return@launch }
+                                if (shopId.isBlank()) {
+                                    setError("Shop ID ထည့်ပါ")
+                                    return@launch
+                                }
                                 val shop = db.collection("shops").document(shopId).get().await()
-                                if (!shop.exists()) { setError("Shop ID မမှန်ပါ"); return@launch }
+                                if (!shop.exists()) {
+                                    setError("Shop ID မမှန်ပါ")
+                                    return@launch
+                                }
                                 db.collection("users").document(uid).set(
                                     UserProfile(uid, email, "staff", shopId)
                                 ).await()
@@ -230,16 +251,20 @@ fun AuthScreen(
                 }
             },
             modifier = Modifier.fillMaxWidth()
-        ) { Text(if (isRegister) "အကောင့်ဖွင့်" else "Login") }
+        ) {
+            Text(if (isRegister) "အကောင့်ဖွင့်" else "Login")
+        }
 
         Spacer(Modifier.height(8.dp))
-        TextButton(onClick = { isRegister = !isRegister; setError(null) }) {
+        TextButton(onClick = {
+            isRegister = !isRegister
+            setError(null)
+        }) {
             Text(if (isRegister) "အကောင့်ရှိပြီးသားလား? Login" else "Register လုပ်မည်")
         }
     }
 }
 
-// ---------------- Main Shop Screen ----------------
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShopMainScreen(profile: UserProfile, onLogout: () -> Unit) {
@@ -253,7 +278,6 @@ fun ShopMainScreen(profile: UserProfile, onLogout: () -> Unit) {
     var products by remember { mutableStateOf<List<Product>>(emptyList()) }
     var sales by remember { mutableStateOf<List<Sale>>(emptyList()) }
 
-    // Real-time listeners
     DisposableEffect(shopId) {
         val prodReg: ListenerRegistration = db.collection("shops")
             .document(shopId).collection("products")
@@ -269,13 +293,20 @@ fun ShopMainScreen(profile: UserProfile, onLogout: () -> Unit) {
                     sales = snap.toObjects(Sale::class.java).sortedByDescending { it.timestamp }
                 }
             }
-        onDispose { prodReg.remove(); salesReg.remove() }
+        onDispose {
+            prodReg.remove()
+            salesReg.remove()
+        }
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Phyu Lay (${if (isOwner) "ဆိုင်ရှင်" else "ဝန်ထမ်း"})") },
+                title = {
+                    Text(
+                        if (isOwner) "Phyu Lay (ဆိုင်ရှင်)" else "Phyu Lay (ဝန်ထမ်း)"
+                    )
+                },
                 actions = {
                     TextButton(onClick = onLogout) { Text("Logout") }
                 }
@@ -316,7 +347,6 @@ fun ShopMainScreen(profile: UserProfile, onLogout: () -> Unit) {
     }
 }
 
-// ---------------- Products Tab (Owner Manage / Staff View) ----------------
 @Composable
 fun ProductsTab(
     shopId: String,
@@ -330,7 +360,10 @@ fun ProductsTab(
 
     Box(Modifier.fillMaxSize()) {
         if (products.isEmpty()) {
-            Text("ပစ္စည်းမရှိသေးပါ", modifier = Modifier.align(Alignment.Center))
+            Text(
+                "ပစ္စည်းမရှိသေးပါ",
+                modifier = Modifier.align(Alignment.Center)
+            )
         }
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(12.dp),
@@ -339,10 +372,14 @@ fun ProductsTab(
             items(products, key = { it.id }) { p ->
                 Card(
                     modifier = Modifier.fillMaxWidth().clickable(enabled = isOwner) {
-                        editing = p; showDialog = true
+                        editing = p
+                        showDialog = true
                     }
                 ) {
-                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Column(Modifier.weight(1f)) {
                             Text(p.name, fontWeight = FontWeight.Bold)
                             Text("Size: ${p.size} • ${p.price} Ks")
@@ -351,7 +388,9 @@ fun ProductsTab(
                                 color = if (p.stock <= 2) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                             )
                         }
-                        if (isOwner) Text("✏️")
+                        if (isOwner) {
+                            Text("✏️")
+                        }
                     }
                 }
             }
@@ -359,9 +398,14 @@ fun ProductsTab(
 
         if (isOwner) {
             FloatingActionButton(
-                onClick = { editing = null; showDialog = true },
+                onClick = {
+                    editing = null
+                    showDialog = true
+                },
                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
-            ) { Text("+") }
+            ) {
+                Text("+")
+            }
         }
     }
 
@@ -373,13 +417,35 @@ fun ProductsTab(
 
         AlertDialog(
             onDismissRequest = { showDialog = false },
-            title = { Text(if (editing == null) "ပစ္စည်းအသစ်" else "ပြင်ဆင်ရန်") },
+            title = {
+                Text(if (editing == null) "ပစ္စည်းအသစ်" else "ပြင်ဆင်ရန်")
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(name, { name = it }, label = { Text("အမည်") }, singleLine = true)
-                    OutlinedTextField(price, { price = it.filter { c -> c.isDigit() } }, label = { Text("ဈေးနှုန်း") }, singleLine = true)
-                    OutlinedTextField(size, { size = it }, label = { Text("Size") }, singleLine = true)
-                    OutlinedTextField(stock, { stock = it.filter { c -> c.isDigit() } }, label = { Text("အရေအတွက် (Stock)") }, singleLine = true)
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text("အမည်") },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = price,
+                        onValueChange = { price = it.filter { c -> c.isDigit() } },
+                        label = { Text("ဈေးနှုန်း") },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = size,
+                        onValueChange = { size = it },
+                        label = { Text("Size") },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = stock,
+                        onValueChange = { stock = it.filter { c -> c.isDigit() } },
+                        label = { Text("အရေအတွက် (Stock)") },
+                        singleLine = true
+                    )
                     if (editing != null) {
                         TextButton(onClick = {
                             scope.launch {
@@ -387,7 +453,9 @@ fun ProductsTab(
                                     .collection("products").document(editing!!.id).delete().await()
                                 showDialog = false
                             }
-                        }) { Text("ဖျက်မည်", color = MaterialTheme.colorScheme.error) }
+                        }) {
+                            Text("ဖျက်မည်", color = MaterialTheme.colorScheme.error)
+                        }
                     }
                 }
             },
@@ -399,23 +467,39 @@ fun ProductsTab(
                         scope.launch {
                             val col = db.collection("shops").document(shopId).collection("products")
                             if (editing == null) {
-                                col.add(Product(name = name.trim(), price = p, size = size.trim(), stock = s)).await()
+                                col.add(
+                                    Product(
+                                        name = name.trim(),
+                                        price = p,
+                                        size = size.trim(),
+                                        stock = s
+                                    )
+                                ).await()
                             } else {
                                 col.document(editing!!.id).set(
-                                    editing!!.copy(name = name.trim(), price = p, size = size.trim(), stock = s)
+                                    editing!!.copy(
+                                        name = name.trim(),
+                                        price = p,
+                                        size = size.trim(),
+                                        stock = s
+                                    )
                                 ).await()
                             }
                             showDialog = false
                         }
                     }
-                }) { Text("သိမ်း") }
+                }) {
+                    Text("သိမ်း")
+                }
             },
-            dismissButton = { TextButton(onClick = { showDialog = false }) { Text("ပယ်ဖျက်") } }
+            dismissButton = {
+                TextButton(onClick = { showDialog = false }) { Text("ပယ်ဖျက်") }
+            }
         )
     }
 }
 
-// ---------------- POS Tab (Sales + Discount + Checkout) ----------------
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PosTab(
     shopId: String,
@@ -425,7 +509,7 @@ fun PosTab(
     context: android.content.Context
 ) {
     val cart = remember { mutableStateListOf<SaleItem>() }
-    var discountMode by remember { mutableStateOf("amount") } // "amount" or "percent"
+    var discountMode by remember { mutableStateOf("amount") }
     var discountText by remember { mutableStateOf("") }
     var paidText by remember { mutableStateOf("") }
     var lastSale by remember { mutableStateOf<Sale?>(null) }
@@ -441,7 +525,7 @@ fun PosTab(
     val paid = paidText.toIntOrNull() ?: netTotal
     val change = (paid - netTotal).coerceAtLeast(0)
 
-    Column(Modifier.fillMaxSize().padding(12.dp)) {
+    Column(modifier = Modifier.fillMaxSize().padding(12.dp)) {
         Text("ပစ္စည်းရွေးပါ", fontWeight = FontWeight.Bold)
         LazyColumn(
             modifier = Modifier.weight(1f),
@@ -449,9 +533,9 @@ fun PosTab(
         ) {
             items(products, key = { it.id }) { p ->
                 val inCart = cart.firstOrNull { it.productId == p.id }?.qty ?: 0
-                Card(Modifier.fillMaxWidth()) {
+                Card(modifier = Modifier.fillMaxWidth()) {
                     Row(
-                        Modifier.padding(10.dp),
+                        modifier = Modifier.padding(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f)) {
@@ -461,45 +545,4 @@ fun PosTab(
                         Button(
                             enabled = p.stock > inCart,
                             onClick = {
-                                val idx = cart.indexOfFirst { it.productId == p.id }
-                                if (idx >= 0) {
-                                    cart[idx] = cart[idx].copy(qty = cart[idx].qty + 1)
-                                } else {
-                                    cart.add(SaleItem(p.id, p.name, p.size, p.price, 1))
-                                }
-                            }
-                        ) { Text("ထည့်") }
-                    }
-                }
-            }
-        }
-
-        HorizontalDivider(Modifier.padding(vertical = 6.dp))
-
-        // Cart Summary & Discount
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            if (cart.isNotEmpty()) {
-                Text("Cart (${cart.sumOf { it.qty }} ခု)", fontWeight = FontWeight.Bold)
-                cart.forEach { item ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("${item.name} (${item.size}) x${item.qty}", modifier = Modifier.weight(1f))
-                        Text("${item.price * item.qty} Ks")
-                    }
-                }
-                Spacer(Modifier.height(6.dp))
-            }
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Discount: ")
-                FilterChip(
-                    selected = discountMode == "amount",
-                    onClick = { discountMode = "amount" },
-                    label = { Text("Ks") }
-                )
-                Spacer(Modifier.width(6.dp))
-                FilterChip(
-                    selected = discountMode == "percent",
-                    onClick = { discountMode = "percent" },
-                    label = { Text("%") }
-                )
-                Spacer(Modifier.width(8.dp)
+                                val 
