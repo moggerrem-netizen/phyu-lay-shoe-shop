@@ -1,19 +1,32 @@
 package com.example.phyulay
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Assessment
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.PointOfSale
+import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -27,6 +40,8 @@ fun ShopMainScreen(profile: UserProfile, onLogout: () -> Unit) {
     val isOwner = profile.role == "owner"
 
     var selectedTab by remember { mutableIntStateOf(if (isOwner) 0 else 2) }
+    var showHistoryFromDashboard by remember { mutableStateOf(false) }
+
     var products by remember { mutableStateOf<List<Product>>(emptyList()) }
     var sales by remember { mutableStateOf<List<Sale>>(emptyList()) }
 
@@ -38,7 +53,7 @@ fun ShopMainScreen(profile: UserProfile, onLogout: () -> Unit) {
                     products = snap.documents.map { doc ->
                         doc.toObject(Product::class.java)?.copy(id = doc.id)
                             ?: Product(id = doc.id)
-                    }.sortedBy { it.name }
+                    }.sortedBy { it.itemCode }
                 }
             }
         val salesReg: ListenerRegistration = db.collection("shops")
@@ -57,139 +72,293 @@ fun ShopMainScreen(profile: UserProfile, onLogout: () -> Unit) {
         }
     }
 
+    if (showHistoryFromDashboard) {
+        SalesHistoryScreen(
+            sales = sales,
+            onBack = { showHistoryFromDashboard = false }
+        )
+        return
+    }
+
     Scaffold(
+        containerColor = Cream,
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Navy,
+                    titleContentColor = Color.White,
+                    actionIconContentColor = Gold
+                ),
                 title = {
-                    Text(if (isOwner) "Phyu Lay (ဆိုင်ရှင်)" else "Phyu Lay (ဝန်ထမ်း)")
+                    Text(
+                        if (isOwner) "Phyu Lay • ဆိုင်ရှင်" else "Phyu Lay • ဝန်ထမ်း",
+                        fontWeight = FontWeight.Bold
+                    )
                 },
                 actions = {
-                    TextButton(onClick = onLogout) { Text("Logout") }
+                    TextButton(onClick = onLogout) {
+                        Text("Logout", color = Gold, fontWeight = FontWeight.Bold)
+                    }
                 }
             )
         },
         bottomBar = {
-            NavigationBar {
+            NavigationBar(containerColor = SurfaceWhite) {
                 if (isOwner) {
                     NavigationBarItem(
                         selected = selectedTab == 0,
                         onClick = { selectedTab = 0 },
-                        icon = { Text("📊") },
-                        label = { Text("Dashboard") }
+                        icon = { Icon(Icons.Rounded.Assessment, contentDescription = null) },
+                        label = { Text("Dashboard") },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Gold,
+                            selectedTextColor = Navy,
+                            indicatorColor = Navy,
+                            unselectedIconColor = Muted,
+                            unselectedTextColor = Muted
+                        )
                     )
                     NavigationBarItem(
                         selected = selectedTab == 1,
                         onClick = { selectedTab = 1 },
-                        icon = { Text("📦") },
-                        label = { Text("ပစ္စည်းများ") }
+                        icon = { Icon(Icons.Rounded.Inventory2, contentDescription = null) },
+                        label = { Text("ပစ္စည်းများ") },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Gold,
+                            selectedTextColor = Navy,
+                            indicatorColor = Navy,
+                            unselectedIconColor = Muted,
+                            unselectedTextColor = Muted
+                        )
                     )
                 }
                 NavigationBarItem(
                     selected = selectedTab == 2,
                     onClick = { selectedTab = 2 },
-                    icon = { Text("🛒") },
-                    label = { Text("အရောင်းတင်") }
+                    icon = { Icon(Icons.Rounded.PointOfSale, contentDescription = null) },
+                    label = { Text("အရောင်းတင်") },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = Gold,
+                        selectedTextColor = Navy,
+                        indicatorColor = Navy,
+                        unselectedIconColor = Muted,
+                        unselectedTextColor = Muted
+                    )
                 )
                 NavigationBarItem(
                     selected = selectedTab == 3,
                     onClick = { selectedTab = 3 },
-                    icon = { Text("🧾") },
-                    label = { Text("မှတ်တမ်း") }
+                    icon = { Icon(Icons.Rounded.ReceiptLong, contentDescription = null) },
+                    label = { Text("စာရင်း") },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = Gold,
+                        selectedTextColor = Navy,
+                        indicatorColor = Navy,
+                        unselectedIconColor = Muted,
+                        unselectedTextColor = Muted
+                    )
                 )
             }
         }
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (selectedTab) {
-                0 -> DashboardTab(products, sales)
+                0 -> DashboardTab(
+                    products = products,
+                    sales = sales,
+                    onOpenHistory = { showHistoryFromDashboard = true }
+                )
                 1 -> ProductsTab(shopId, products, db, isOwner)
                 2 -> PosTab(shopId, products, db, scope, context)
-                3 -> SalesHistoryTab(sales)
+                3 -> SalesHistoryScreen(
+                    sales = sales,
+                    onBack = { selectedTab = 0 }
+                )
             }
         }
     }
 }
 
 @Composable
-fun DashboardTab(products: List<Product>, sales: List<Sale>) {
+fun DashboardTab(
+    products: List<Product>,
+    sales: List<Sale>,
+    onOpenHistory: () -> Unit
+) {
     val todayFmt = remember { SimpleDateFormat("yyyyMMdd", Locale.US) }
     val today = todayFmt.format(Date())
     val monthFmt = remember { SimpleDateFormat("yyyyMM", Locale.US) }
     val month = monthFmt.format(Date())
-    val displayFmt = remember { SimpleDateFormat("dd/MM/yyyy hh:mm a", Locale.US) }
 
-    val todaySales = sales.filter { todayFmt.format(Date(it.timestamp)) == today }
-    val monthSales = sales.filter { monthFmt.format(Date(it.timestamp)) == month }
+    val todayTotal = sales.filter { todayFmt.format(Date(it.timestamp)) == today }.sumOf { it.total }
+    val monthTotal = sales.filter { monthFmt.format(Date(it.timestamp)) == month }.sumOf { it.total }
 
-    val todayTotal = todaySales.sumOf { it.total }
-    val todayDiscount = todaySales.sumOf { it.discountAmount }
-    val monthTotal = monthSales.sumOf { it.total }
     val lowStock = products.filter { it.stock <= 2 }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Text("📊 နေ့စဉ် အရောင်းအား", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(Brush.linearGradient(listOf(Navy2, Navy)))
+                    .padding(18.dp)
             ) {
-                Card(Modifier.weight(1f)) {
-                    Column(Modifier.padding(12.dp)) {
-                        Text("ယနေ့ ရောင်းအား", style = MaterialTheme.typography.bodySmall)
-                        Text("$todayTotal Ks", fontWeight = FontWeight.Bold)
-                        Text("ဘောက်ချာ: ${todaySales.size} စောင်", style = MaterialTheme.typography.bodySmall)
-                        Text("လျှော့စျေး: $todayDiscount Ks", style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-                Card(Modifier.weight(1f)) {
-                    Column(Modifier.padding(12.dp)) {
-                        Text("ယခုလ ရောင်းအား", style = MaterialTheme.typography.bodySmall)
-                        Text("$monthTotal Ks", fontWeight = FontWeight.Bold)
-                        Text("ဘောက်ချာ: ${monthSales.size} စောင်", style = MaterialTheme.typography.bodySmall)
-                    }
+                Column {
+                    Text(
+                        "ယနေ့ အရောင်းအား",
+                        color = Color(0xFF94A3B8),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        "$todayTotal Ks",
+                        color = Gold,
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
                 }
             }
         }
 
         item {
-            Text("⚠️ Stock နည်းနေသော ပစ္စည်းများ", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+            Card(
+                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                shape = RoundedCornerShape(18.dp),
+                border = BorderStroke(1.dp, LineGray),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("ယခုလ အရောင်းအား", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    Text(
+                        "$monthTotal Ks",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Navy,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+            }
+        }
+
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                shape = RoundedCornerShape(18.dp),
+                border = BorderStroke(1.dp, LineGray),
+                modifier = Modifier.fillMaxWidth().clickable { onOpenHistory() }
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Navy),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Rounded.ReceiptLong,
+                            contentDescription = null,
+                            tint = Gold
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            "စာရင်း",
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Navy,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            "အရောင်းမှတ်တမ်းအားလုံး ကြည့်ရန်",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Muted
+                        )
+                    }
+                    Icon(
+                        Icons.Rounded.ChevronRight,
+                        contentDescription = null,
+                        tint = Muted
+                    )
+                }
+            }
+        }
+
+        item {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(top = 4.dp)
+            ) {
+                Icon(
+                    Icons.Rounded.WarningAmber,
+                    contentDescription = null,
+                    tint = Rose,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    "Stock နည်းနေသော ပစ္စည်းများ",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = Navy
+                )
+            }
         }
 
         if (lowStock.isEmpty()) {
-            item { Text("Stock နည်းနေတဲ့ ပစ္စည်း မရှိပါ", color = MaterialTheme.colorScheme.primary) }
+            item {
+                Text(
+                    "Stock နည်းနေတဲ့ ပစ္စည်း မရှိပါ",
+                    color = Emerald,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         } else {
             items(lowStock, key = { it.id }) { p ->
-                Card(Modifier.fillMaxWidth()) {
-                    Row(
-                        Modifier.padding(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(p.name, fontWeight = FontWeight.Bold)
-                            Text("Size ${p.size} • Stock ${p.stock}")
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, Color(0xFFFECDD3)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(Modifier.padding(12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                "${p.itemCode} — Size ${p.size}",
+                                fontWeight = FontWeight.Bold,
+                                color = Navy
+                            )
+                            Text(
+                                "${p.stock} ခုသာ",
+                                color = Rose,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
-                        Text("${p.stock} ခု", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
-
-        item {
-            Text("🧾 မကြာသေးမီ ဘောက်ချာများ", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-        }
-
-        if (sales.isEmpty()) {
-            item { Text("အရောင်းမှတ်တမ်း မရှိသေးပါ") }
-        } else {
-            items(sales.take(5), key = { it.id }) { s ->
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(10.dp)) {
-                        Text("${s.receiptNo} • ${s.total} Ks", fontWeight = FontWeight.Bold)
-                        Text(displayFmt.format(Date(s.timestamp)), style = MaterialTheme.typography.bodySmall)
-                        Text("Payment: ${s.paymentMethod}", style = MaterialTheme.typography.bodySmall)
+                        Spacer(Modifier.height(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color(0xFFFFE4E6))
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.25f)
+                                    .height(6.dp)
+                                    .background(Rose)
+                            )
+                        }
                     }
                 }
             }
