@@ -9,17 +9,15 @@ data class UserProfile(
 
 data class Product(
     val id: String = "",
-    val name: String = "",
+    val itemCode: String = "",
     val price: Int = 0,
     val size: String = "",
-    val stock: Int = 0,
-    val barcode: String = "",
-    val brand: String = ""
+    val stock: Int = 0
 )
 
 data class SaleItem(
     val productId: String = "",
-    val name: String = "",
+    val itemCode: String = "",
     val size: String = "",
     val price: Int = 0,
     val qty: Int = 0
@@ -37,5 +35,6 @@ data class Sale(
     val paid: Int = 0,
     val change: Int = 0,
     val paymentMethod: String = "Cash",
+    val paymentRef: String = "",
     val timestamp: Long = System.currentTimeMillis()
 )
