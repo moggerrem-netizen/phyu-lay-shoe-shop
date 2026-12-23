@@ -716,7 +716,7 @@ fun ReceiptDialog(sale: Sale, onDismiss: () -> Unit) {
                             onClick = {
                                 printing = true
                                 scope.launch {
-                                    val res = ReceiptHelper.printToBluetooth(sale, dev)
+                                    val res = ReceiptHelper.saveReceiptToGallery(context, sale)
                                     printing = false
                                     showPrinters = false
                                     Toast.makeText(
