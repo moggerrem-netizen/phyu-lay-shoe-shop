@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import java.text.SimpleDateFormat
@@ -119,7 +120,7 @@ fun ShopMainScreen(profile: UserProfile, onLogout: () -> Unit) {
                     Text(
                         text = if (isOwner) "Phyu Lay • ဆိုင်ရှင်" else "Phyu Lay • ဝန်ထမ်း",
                         color = Color.White,
-                        fontSize = 16.sp(),
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Row(
@@ -146,7 +147,7 @@ fun ShopMainScreen(profile: UserProfile, onLogout: () -> Unit) {
                         Text(
                             text = "Logout",
                             color = Gold,
-                            fontSize = 12.5.sp(),
+                            fontSize = 12.5.sp,
                             fontWeight = FontWeight.ExtraBold,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
@@ -299,14 +300,14 @@ fun DashboardTab(
                     Text(
                         "ယနေ့ အရောင်းအား",
                         color = Color(0xFF94A3B8),
-                        fontSize = 11.sp(),
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
                         formatKs(todayTotal),
                         color = Gold,
-                        fontSize = 26.sp(),
+                        fontSize = 26.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
                 }
@@ -327,21 +328,21 @@ fun DashboardTab(
                         Text(
                             "ယခုလ အရောင်းအား",
                             color = Muted,
-                            fontSize = 11.sp(),
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
                             formatKs(monthTotal),
                             color = Navy,
-                            fontSize = 20.sp(),
+                            fontSize = 20.sp,
                             fontWeight = FontWeight.ExtraBold
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
                             "Calendar ကြည့်ရန် နှိပ်ပါ",
                             color = GoldDark,
-                            fontSize = 11.sp(),
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -383,14 +384,14 @@ fun DashboardTab(
                     Column(Modifier.weight(1f)) {
                         Text(
                             "စာရင်း",
-                            fontSize = 14.5.sp(),
+                            fontSize = 14.5.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = Navy
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
                             "အရောင်းမှတ်တမ်းအားလုံး ကြည့်ရန်",
-                            fontSize = 11.sp(),
+                            fontSize = 11.sp,
                             color = Muted
                         )
                     }
