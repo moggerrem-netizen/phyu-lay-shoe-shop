@@ -11,7 +11,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material3.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,6 +42,7 @@ fun CalendarScreen(
     var calYear by remember { mutableIntStateOf(2026) }
     var calMonth by remember { mutableIntStateOf(11) } // 0 = Jan, 11 = Dec
     var selectedDay by remember { mutableIntStateOf(22) }
+    var selectedSale by remember { mutableStateOf<Sale?>(null) }
 
     val dayKeyFmt = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
     val timeFmt = remember { SimpleDateFormat("hh:mm a", Locale.US) }
@@ -70,10 +73,21 @@ fun CalendarScreen(
     )
     val selectedSales = salesByDay[selectedKey] ?: emptyList()
 
+    val monthSales = remember(sales, calYear, calMonth) {
+        sales.filter {
+            val d = Date(it.timestamp)
+            val c = Calendar.getInstance().apply { time = d }
+            c.get(Calendar.YEAR) == calYear && c.get(Calendar.MONTH) == calMonth
+        }
+    }
+    val monthTotal = monthSales.sumOf { it.total }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(CalBg)
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(14.dp)
     ) {
@@ -99,13 +113,21 @@ fun CalendarScreen(
                     )
                 }
                 Spacer(Modifier.width(10.dp))
-                Text(
-                    String.format(Locale.US, "%d/%02d", calYear, calMonth + 1),
-                    color = Color.White,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.sp
-                )
+                Column {
+                    Text(
+                        String.format(Locale.US, "%d/%02d", calYear, calMonth + 1),
+                        color = Color.White,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 1.sp
+                    )
+                    Text(
+                        "ယခုလ စုစုပေါင်း — ${formatKs(monthTotal)}",
+                        color = GoldLight,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -203,6 +225,7 @@ fun CalendarScreen(
                             val rec = salesByDay[key]
                             val dayTotal = rec?.sumOf { it.total } ?: 0
                             val isSelected = dayNum == selectedDay
+                            val isToday = (calYear == 2026 && calMonth == 11 && dayNum == 22)
                             val valText = if (rec != null && rec.isNotEmpty()) {
                                 if (dayTotal >= 1000) "${dayTotal / 1000}K" else "$dayTotal"
                             } else "-"
@@ -218,7 +241,11 @@ fun CalendarScreen(
                                     )
                                     .border(
                                         1.5.dp,
-                                        if (isSelected) Color(0xFF93C5FD) else Color.Transparent,
+                                        when {
+                                            isSelected -> Color(0xFF93C5FD)
+                                            isToday -> Gold.copy(alpha = 0.55f)
+                                            else -> Color.Transparent
+                                        },
                                         RoundedCornerShape(12.dp)
                                     )
                                     .clickable { selectedDay = dayNum },
@@ -286,7 +313,7 @@ fun CalendarScreen(
             }
             Spacer(Modifier.height(4.dp))
             Text(
-                "${selectedSales.sumOf { it.total }} Ks",
+                formatKs(selectedSales.sumOf { it.total }),
                 color = Emerald,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 22.sp
@@ -323,6 +350,7 @@ fun CalendarScreen(
                                 Color.White.copy(alpha = 0.08f),
                                 RoundedCornerShape(14.dp)
                             )
+                            .clickable { selectedSale = s }
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -348,7 +376,7 @@ fun CalendarScreen(
                             )
                         }
                         Text(
-                            "+ ${s.total} Ks",
+                            "+ ${formatNum(s.total)} Ks",
                             color = GoldLight,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 13.5.sp
@@ -359,5 +387,11 @@ fun CalendarScreen(
         }
 
         Spacer(Modifier.height(20.dp))
+    }
+
+    // Receipt dialog when a sale is clicked
+    val sel = selectedSale
+    if (sel != null) {
+        ReceiptDialog(sale = sel, onDismiss = { selectedSale = null })
     }
 }
