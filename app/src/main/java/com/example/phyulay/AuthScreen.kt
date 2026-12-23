@@ -92,7 +92,7 @@ fun AuthScreen(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "ဆိုင်စီမံခန့်ခွဲမှုစနစ်သို့ ဝင်ရောက်ပါ",
+                    text = "Sign in to manage your shop",
                     color = AuthTextMuted,
                     fontSize = 12.5.sp
                 )
@@ -103,7 +103,7 @@ fun AuthScreen(
             OutlinedTextField(
                 value = email,
                 onValueChange = { email = it.trim() },
-                label = { Text("အီးမေးလ်") },
+                label = { Text("Email") },
                 leadingIcon = {
                     Icon(Icons.Rounded.Email, contentDescription = null, tint = Gold2)
                 },
@@ -119,7 +119,7 @@ fun AuthScreen(
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
-                label = { Text("စကားဝှက်") },
+                label = { Text("Password") },
                 leadingIcon = {
                     Icon(Icons.Rounded.Lock, contentDescription = null, tint = Gold2)
                 },
@@ -146,7 +146,7 @@ fun AuthScreen(
                 onClick = {
                     setError(null)
                     if (email.isBlank() || password.isBlank()) {
-                        setError("အီးမေးလ်နှင့် စကားဝှက် ထည့်ပါ")
+                        setError("Please enter email and password")
                         return@Button
                     }
                     loading = true
@@ -155,7 +155,7 @@ fun AuthScreen(
                             auth.signInWithEmailAndPassword(email, password).await()
                             onDone()
                         } catch (e: Exception) {
-                            setError(e.message ?: "Login မအောင်မြင်ပါ")
+                            setError(e.message ?: "Sign in failed")
                         } finally {
                             loading = false
                         }
@@ -176,7 +176,7 @@ fun AuthScreen(
                     )
                 } else {
                     Text(
-                        "Login ဝင်မည်",
+                        "Sign In",
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 15.sp
                     )
@@ -186,10 +186,10 @@ fun AuthScreen(
             Spacer(Modifier.height(18.dp))
 
             Text(
-                text = "အကောင့်မရှိသေးပါက ဆိုင်ရှင်ထံမှ အကောင့်ဖန်တီးပေးရန် ဆက်သွယ်ပါ။\nဝန်ထမ်းများကို ဆိုင်ရှင်က App ထဲကနေပဲ အကောင့်ဖွင့်ပေးပါမည်။",
+                text = "Staff accounts are created by the shop owner inside the app.",
                 color = AuthTextMuted,
                 fontSize = 11.5.sp,
-                lineHeight = 18.sp,
+                lineHeight = 17.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
