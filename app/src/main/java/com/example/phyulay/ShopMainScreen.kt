@@ -74,16 +74,10 @@ fun ShopMainScreen(profile: UserProfile, onLogout: () -> Unit) {
         }
     }
 
-    // ===== Back Button Handling (App ထဲကနေ တိုက်ရိုက် မထွက်စေရန်) =====
-    BackHandler(enabled = showStaffScreen) {
-        showStaffScreen = false
-    }
-    BackHandler(enabled = !showStaffScreen && showCalendarFromDashboard) {
-        showCalendarFromDashboard = false
-    }
-    BackHandler(enabled = !showStaffScreen && !showCalendarFromDashboard && showHistoryFromDashboard) {
-        showHistoryFromDashboard = false
-    }
+    // Back button handling inside app
+    BackHandler(enabled = showStaffScreen) { showStaffScreen = false }
+    BackHandler(enabled = !showStaffScreen && showCalendarFromDashboard) { showCalendarFromDashboard = false }
+    BackHandler(enabled = !showStaffScreen && !showCalendarFromDashboard && showHistoryFromDashboard) { showHistoryFromDashboard = false }
     BackHandler(
         enabled = !showStaffScreen && !showCalendarFromDashboard &&
             !showHistoryFromDashboard && selectedTab != (if (isOwner) 0 else 2)
@@ -92,18 +86,12 @@ fun ShopMainScreen(profile: UserProfile, onLogout: () -> Unit) {
     }
 
     if (showStaffScreen && isOwner) {
-        StaffManagementScreen(
-            shopId = shopId,
-            onBack = { showStaffScreen = false }
-        )
+        StaffManagementScreen(shopId = shopId, onBack = { showStaffScreen = false })
         return
     }
 
     if (showCalendarFromDashboard) {
-        CalendarScreen(
-            sales = sales,
-            onBack = { showCalendarFromDashboard = false }
-        )
+        CalendarScreen(sales = sales, onBack = { showCalendarFromDashboard = false })
         return
     }
 
@@ -112,9 +100,18 @@ fun ShopMainScreen(profile: UserProfile, onLogout: () -> Unit) {
             sales = sales,
             shopId = shopId,
             isOwner = isOwner,
+            embedded = false,
             onBack = { showHistoryFromDashboard = false }
         )
         return
+    }
+
+    val topTitle = when (selectedTab) {
+        0 -> "Phyu Lay · Dashboard"
+        1 -> "Phyu Lay · Products"
+        2 -> "Phyu Lay · POS"
+        3 -> "Phyu Lay · History"
+        else -> "Phyu Lay"
     }
 
     Scaffold(
@@ -136,7 +133,7 @@ fun ShopMainScreen(profile: UserProfile, onLogout: () -> Unit) {
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = if (isOwner) "Phyu Lay · Owner" else "Phyu Lay · Staff",
+                        text = topTitle,
                         color = Color.White,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
@@ -239,6 +236,7 @@ fun ShopMainScreen(profile: UserProfile, onLogout: () -> Unit) {
                     sales = sales,
                     shopId = shopId,
                     isOwner = isOwner,
+                    embedded = true, // Main Scaffold top/bottom bar ကို သုံးမည်
                     onBack = { selectedTab = if (isOwner) 0 else 2 }
                 )
             }
