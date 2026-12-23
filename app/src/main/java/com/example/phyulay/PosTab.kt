@@ -1,18 +1,18 @@
 package com.example.phyulay
 
 import android.content.Context
-import android.widget.Toast
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,177 +23,182 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.google.firebase.firestore.FieldValue
+import androidx.compose.ui.unit.sp
 import com.google.firebase.firestore.FirebaseFirestore
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import kotlin.random.Random
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PosTab(
     shopId: String,
     products: List<Product>,
     db: FirebaseFirestore,
-    scope: CoroutineScope,
+    scope: kotlinx.coroutines.CoroutineScope,
     context: Context
 ) {
     val cart = remember { mutableStateListOf<SaleItem>() }
     var search by remember { mutableStateOf("") }
+    var pickerItemCode by remember { mutableStateOf<String?>(null) }
+    var pickerSize by remember { mutableStateOf("") }
+    var pickerColor by remember { mutableStateOf("") }
+    var pickerQty by remember { mutableIntStateOf(1) }
     var showCheckout by remember { mutableStateOf(false) }
     var lastSale by remember { mutableStateOf<Sale?>(null) }
-    var processing by remember { mutableStateOf(false) }
 
-    fun addProduct(p: Product) {
-        val inCart = cart.firstOrNull { it.productId == p.id }?.qty ?: 0
-        if (p.stock <= inCart) return
-        val idx = cart.indexOfFirst { it.productId == p.id }
-        if (idx >= 0) {
-            cart[idx] = cart[idx].copy(qty = cart[idx].qty + 1)
+    fun cartQty(variantId: String): Int {
+        return cart.firstOrNull { it.productId == variantId }?.qty ?: 0
+    }
+    fun available(v: Product): Int {
+        return (v.stock - cartQty(v.id)).coerceAtLeast(0)
+    }
+    fun addToCartInternal(v: Product, qty: Int) {
+        val existingIdx = cart.indexOfFirst { it.productId == v.id }
+        if (existingIdx >= 0) {
+            cart[existingIdx] = cart[existingIdx].copy(qty = cart[existingIdx].qty + qty)
         } else {
             cart.add(
                 SaleItem(
-                    productId = p.id,
-                    itemCode = p.itemCode,
-                    categoryName = p.categoryName,
-                    size = p.size,
-                    color = p.color,
-                    price = p.price,
-                    qty = 1
+                    productId = v.id,
+                    itemCode = v.itemCode,
+                    categoryName = v.categoryName,
+                    size = v.size,
+                    color = v.color,
+                    price = v.price,
+                    qty = qty
                 )
             )
         }
     }
-
-    fun decreaseProduct(productId: String) {
-        val idx = cart.indexOfFirst { it.productId == productId }
-        if (idx >= 0) {
-            if (cart[idx].qty > 1) {
-                cart[idx] = cart[idx].copy(qty = cart[idx].qty - 1)
-            } else {
-                cart.removeAt(idx)
-            }
+    fun cartStep(variantId: String, delta: Int) {
+        val idx = cart.indexOfFirst { it.productId == variantId }
+        if (idx < 0) return
+        val item = cart[idx]
+        if (delta > 0) {
+            val v = products.firstOrNull { it.id == variantId } ?: return
+            if (available(v) <= 0) return
+            cart[idx] = item.copy(qty = item.qty + 1)
+        } else {
+            if (item.qty <= 1) cart.removeAt(idx)
+            else cart[idx] = item.copy(qty = item.qty - 1)
         }
     }
 
+    // Filter by search
     val filtered = products.filter {
         search.isBlank() ||
             it.itemCode.contains(search, true) ||
             it.categoryName.contains(search, true) ||
             it.size.contains(search, true) ||
             it.color.contains(search, true)
-    }.sortedWith(compareBy({ it.itemCode }, { it.size }, { it.color }))
+    }
+    val grouped = filtered.groupBy { it.itemCode }.toList().sortedBy { it.first }
 
     val totalQty = cart.sumOf { it.qty }
     val totalKs = cart.sumOf { it.price * it.qty }
 
     Column(Modifier.fillMaxSize().background(Cream)) {
-        OutlinedTextField(
-            value = search,
-            onValueChange = { search = it },
-            placeholder = { Text("Item Code ရိုက်ထည့်ပါ / အမျိုးအစား / Size ရှာရန်") },
-            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = GoldDark) },
-            singleLine = true,
-            shape = RoundedCornerShape(16.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = SurfaceWhite,
-                unfocusedContainerColor = SurfaceWhite,
-                focusedBorderColor = Gold,
-                unfocusedBorderColor = LineGray
-            ),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)
-        )
+        Box(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            CompactSearchBox(
+                value = search,
+                onValueChange = { search = it },
+                placeholder = "Item Code / အမျိုးအစား / Size",
+                leadingIcon = Icons.Rounded.Search
+            )
+        }
 
+        // Products list (grouped)
         LazyColumn(
             modifier = Modifier.weight(1f).padding(horizontal = 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(bottom = 12.dp)
+            contentPadding = PaddingValues(bottom = 10.dp)
         ) {
-            if (filtered.isEmpty()) {
+            if (grouped.isEmpty()) {
                 item {
-                    Box(Modifier.fillMaxWidth().padding(top = 60.dp), contentAlignment = Alignment.Center) {
-                        Text("ပစ္စည်း မတွေ့ပါ", color = Muted)
+                    Box(
+                        Modifier.fillMaxWidth().padding(top = 60.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(
+                                Modifier.size(56.dp).clip(RoundedCornerShape(50)).background(Color(0xFFEEF2F7)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Rounded.Search, contentDescription = null, tint = Navy, modifier = Modifier.size(26.dp))
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            Text("မတွေ့ပါ", color = Navy, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                "Item Code သို့မဟုတ် အမျိုးအစားနာမည်ဖြင့် ရှာပါ",
+                                color = Muted,
+                                fontSize = 11.5.sp
+                            )
+                        }
                     }
                 }
             } else {
-                items(filtered, key = { it.id }) { p ->
-                    val qty = cart.firstOrNull { it.productId == p.id }?.qty ?: 0
-                    val outOfStock = p.stock <= 0
-                    val title = p.categoryName.ifBlank { p.itemCode }
-                    val colorText = if (p.color.isNotBlank()) " • ${p.color}" else ""
-
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-                        shape = RoundedCornerShape(18.dp),
-                        border = BorderStroke(1.dp, LineGray),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                        modifier = Modifier.fillMaxWidth()
+                items(grouped, key = { it.first }) { (code, items) ->
+                    val first = items.first()
+                    val totalAvail = items.sumOf { available(it) }
+                    NeatCard(
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 13.dp)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(Modifier.weight(1f)) {
-                                Text(title, fontWeight = FontWeight.ExtraBold, color = Navy, style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    "CODE: $code",
+                                    color = GoldDark,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
                                 Spacer(Modifier.height(2.dp))
-                                Text("size-${p.size}$colorText", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = Navy)
+                                Text(
+                                    first.categoryName,
+                                    color = Navy,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
                                 Spacer(Modifier.height(2.dp))
-                                Text("Code: ${p.itemCode} • Stock ${p.stock}", style = MaterialTheme.typography.labelSmall, color = if (outOfStock) Rose else Muted)
-                                Spacer(Modifier.height(3.dp))
-                                Text("${p.price} Ks", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.ExtraBold, color = GoldDark)
+                                Text(
+                                    "စုစုပေါင်းကျန်ရှိ — x$totalAvail",
+                                    color = Muted,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    formatKs(first.price),
+                                    color = Navy,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
                             }
-
-                            if (qty == 0) {
-                                Button(
-                                    enabled = !outOfStock,
-                                    onClick = { addProduct(p) },
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = Navy,
-                                        contentColor = Gold,
-                                        disabledContainerColor = Color(0xFFE2E8F0),
-                                        disabledContentColor = Muted
-                                    ),
-                                    shape = RoundedCornerShape(12.dp),
-                                    contentPadding = PaddingValues(0.dp),
-                                    modifier = Modifier.size(44.dp)
-                                ) {
-                                    Icon(Icons.Rounded.Add, contentDescription = "ထည့်", modifier = Modifier.size(22.dp))
-                                }
-                            } else {
-                                Row(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(Color(0xFFF1F5F9))
-                                        .padding(4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    IconButton(
-                                        onClick = { decreaseProduct(p.id) },
-                                        modifier = Modifier
-                                            .size(32.dp)
-                                            .clip(RoundedCornerShape(9.dp))
-                                            .background(SurfaceWhite)
-                                            .border(1.dp, LineGray, RoundedCornerShape(9.dp))
-                                    ) {
-                                        Icon(Icons.Rounded.Remove, contentDescription = "လျှော့", tint = Navy, modifier = Modifier.size(17.dp))
-                                    }
-                                    Text("$qty", fontWeight = FontWeight.ExtraBold, color = Navy, modifier = Modifier.width(22.dp), textAlign = TextAlign.Center)
-                                    IconButton(
-                                        enabled = p.stock > qty,
-                                        onClick = { addProduct(p) },
-                                        modifier = Modifier
-                                            .size(32.dp)
-                                            .clip(RoundedCornerShape(9.dp))
-                                            .background(Navy)
-                                    ) {
-                                        Icon(Icons.Rounded.Add, contentDescription = "တိုး", tint = Gold, modifier = Modifier.size(17.dp))
-                                    }
-                                }
+                            Button(
+                                onClick = {
+                                    // Initialize picker
+                                    val sizes = items.map { it.size }.distinct()
+                                    val firstSize = sizes.firstOrNull { sz ->
+                                        items.filter { it.size == sz }.any { available(it) > 0 }
+                                    } ?: sizes.firstOrNull() ?: ""
+                                    val colorsForSize = items.filter { it.size == firstSize }
+                                    val firstColor = colorsForSize.firstOrNull { available(it) > 0 }?.color
+                                        ?: colorsForSize.firstOrNull()?.color ?: ""
+                                    pickerItemCode = code
+                                    pickerSize = firstSize
+                                    pickerColor = firstColor
+                                    pickerQty = 1
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Navy,
+                                    contentColor = Gold
+                                ),
+                                shape = RoundedCornerShape(11.dp),
+                                contentPadding = PaddingValues(horizontal = 13.dp, vertical = 9.dp)
+                            ) {
+                                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(15.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("ထည့်မည်", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
                             }
                         }
                     }
@@ -201,95 +206,445 @@ fun PosTab(
             }
         }
 
-        if (totalQty > 0) {
-            Row(
+        // Cart preview on POS screen
+        if (cart.isNotEmpty()) {
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Navy)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                    .padding(horizontal = 14.dp)
+                    .padding(bottom = 8.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(SurfaceWhite)
+                    .border(1.dp, LineGray, RoundedCornerShape(16.dp))
+                    .padding(horizontal = 13.dp, vertical = 11.dp)
             ) {
-                Column {
-                    Text("Cart ($totalQty ခု)", color = Color(0xFF94A3B8), style = MaterialTheme.typography.labelSmall)
-                    Text("$totalKs Ks", color = Gold, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+                Text(
+                    "CART ထဲတွင်",
+                    color = Muted,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.4.sp
+                )
+                Spacer(Modifier.height(6.dp))
+                cart.forEach { c ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            "${c.displayLabel()}",
+                            color = Navy,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            formatKs(c.price * c.qty),
+                            color = Navy,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
                 }
-                Button(
-                    onClick = { showCheckout = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = Gold2, contentColor = EspressoDark),
-                    shape = RoundedCornerShape(13.dp)
+            }
+        }
+
+        // Cart bar
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Navy)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column {
+                Text("Cart ($totalQty ခု)", color = Color(0xFF94A3B8), fontSize = 10.5.sp)
+                Text(formatKs(totalKs), color = Gold, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+            }
+            Button(
+                enabled = totalQty > 0,
+                onClick = { showCheckout = true },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Gold2,
+                    contentColor = EspressoDark,
+                    disabledContainerColor = Color(0xFF334155),
+                    disabledContentColor = Muted
+                ),
+                shape = RoundedCornerShape(13.dp)
+            ) {
+                Text("ငွေရှင်းမည်", fontWeight = FontWeight.ExtraBold)
+                Spacer(Modifier.width(4.dp))
+                Icon(Icons.Rounded.ChevronRight, contentDescription = null, modifier = Modifier.size(17.dp))
+            }
+        }
+    }
+
+    // ============= PICKER SHEET (KEEP-OPEN) =============
+    val pickCode = pickerItemCode
+    if (pickCode != null) {
+        val variants = products.filter { it.itemCode == pickCode }
+        val uniqueSizes = variants.map { it.size }.distinct()
+        val colorsForSize = variants.filter { it.size == pickerSize }
+        val currentVariant = variants.firstOrNull { it.size == pickerSize && it.color == pickerColor }
+
+        fun sizeAvailable(sz: String): Int {
+            return variants.filter { it.size == sz }.sumOf { available(it) }
+        }
+
+        ModalBottomSheet(
+            onDismissRequest = { pickerItemCode = null },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = SurfaceWhite,
+            shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp)
+                    .padding(bottom = 18.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                // Header
+                val first = variants.firstOrNull()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("ငွေရှင်းမည်", fontWeight = FontWeight.ExtraBold)
-                    Spacer(Modifier.width(4.dp))
-                    Icon(Icons.Rounded.ChevronRight, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            first?.categoryName ?: "",
+                            color = Navy,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            "CODE: $pickCode • ${formatKs(first?.price ?: 0)}",
+                            color = Muted,
+                            fontSize = 11.5.sp
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xFFF1F5F9))
+                            .border(1.dp, LineGray, RoundedCornerShape(10.dp))
+                            .clickable { pickerItemCode = null }
+                            .padding(horizontal = 12.dp, vertical = 7.dp)
+                    ) {
+                        Text("ပိတ်", color = Navy, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                }
+
+                Spacer(Modifier.height(14.dp))
+
+                // Step 1: Sizes
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("၁။ Size ရွေးပါ", color = Navy, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("အပေါ်ညာထောင့် xN = ကျန်ရှိ", color = Muted, fontSize = 10.5.sp)
+                }
+                Spacer(Modifier.height(8.dp))
+
+                // Use FlowRow-like layout (simple rows with limited columns)
+                val rowsOfSizes = uniqueSizes.chunked(4)
+                rowsOfSizes.forEach { rowSizes ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        rowSizes.forEach { sz ->
+                            val tot = sizeAvailable(sz)
+                            val isSel = sz == pickerSize
+                            val out = tot <= 0
+                            val badgeBg = when {
+                                out -> Color(0xFFE2E8F0)
+                                tot <= 2 -> Color(0xFFFFE4E6)
+                                tot <= 5 -> Color(0xFFFEF3C7)
+                                else -> Color(0xFFDCFCE7)
+                            }
+                            val badgeFg = when {
+                                out -> Muted
+                                tot <= 2 -> Color(0xFFBE123C)
+                                tot <= 5 -> Color(0xFFB45309)
+                                else -> Color(0xFF15803D)
+                            }
+                            Box(Modifier.weight(1f)) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(if (isSel) Navy else if (out) Color(0xFFF1F5F9) else Cream)
+                                        .border(1.5.dp, if (isSel) Navy else LineGray, RoundedCornerShape(12.dp))
+                                        .clickable(enabled = !out) {
+                                            pickerSize = sz
+                                            val cs = variants.filter { it.size == sz }
+                                            val fc = cs.firstOrNull { available(it) > 0 }?.color ?: cs.firstOrNull()?.color ?: ""
+                                            pickerColor = fc
+                                            pickerQty = 1
+                                        }
+                                        .padding(vertical = 11.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(
+                                        sz,
+                                        color = if (isSel) GoldLight else if (out) Muted else Navy,
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                }
+                                // Corner badge
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .offset(x = 4.dp, y = (-7).dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(badgeBg)
+                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        "x$tot",
+                                        color = badgeFg,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                }
+                            }
+                        }
+                        // Fill remaining slots
+                        repeat(4 - rowSizes.size) {
+                            Spacer(Modifier.weight(1f))
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+
+                Spacer(Modifier.height(10.dp))
+
+                // Step 2: Colors
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("၂။ Color ရွေးပါ", color = Navy, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("(Size $pickerSize အတွက်)", color = Muted, fontSize = 10.5.sp)
+                }
+                Spacer(Modifier.height(8.dp))
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Cream)
+                        .border(1.dp, LineGray, RoundedCornerShape(14.dp))
+                        .padding(11.dp)
+                ) {
+                    val colorRows = colorsForSize.chunked(3)
+                    colorRows.forEach { rowColors ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            rowColors.forEach { v ->
+                                val av = available(v)
+                                val isSel = v.color == pickerColor
+                                val out = av <= 0
+                                val bg = if (isSel) Navy else if (out) Color(0xFFF1F5F9) else SurfaceWhite
+                                val fg = if (isSel) GoldLight else if (out) Muted else Navy
+                                val stockBg = if (isSel) Gold2.copy(alpha = 0.3f) else if (out) Color(0xFFE2E8F0) else Color(0xFFDCFCE7)
+                                val stockFg = if (isSel) GoldLight else if (out) Muted else Color(0xFF15803D)
+
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(11.dp))
+                                        .background(bg)
+                                        .border(1.5.dp, if (isSel) Navy else LineGray, RoundedCornerShape(11.dp))
+                                        .clickable(enabled = !out) {
+                                            pickerColor = v.color
+                                            pickerQty = 1
+                                        }
+                                        .padding(horizontal = 11.dp, vertical = 9.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(v.color, color = fg, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold)
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(7.dp))
+                                            .background(stockBg)
+                                            .padding(horizontal = 5.dp, vertical = 2.dp)
+                                    ) {
+                                        Text("x$av", color = stockFg, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                                    }
+                                }
+                            }
+                            repeat(3 - rowColors.size) {
+                                Spacer(Modifier.weight(1f))
+                            }
+                        }
+                        Spacer(Modifier.height(7.dp))
+                    }
+                }
+
+                Spacer(Modifier.height(12.dp))
+
+                // Step 3: Qty
+                val curAvail = if (currentVariant != null) available(currentVariant) else 0
+                val clampedQty = pickerQty.coerceIn(1, curAvail.coerceAtLeast(1))
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Cream)
+                        .border(1.dp, LineGray, RoundedCornerShape(14.dp))
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            "Size $pickerSize • $pickerColor",
+                            color = Navy,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            if (curAvail > 0) "ရွေးနိုင်သည့် အများဆုံး — x$curAvail"
+                            else "ကုန်နေပါပြီ",
+                            color = Muted,
+                            fontSize = 10.5.sp
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(SurfaceWhite)
+                                .border(1.dp, LineGray, RoundedCornerShape(10.dp))
+                                .clickable {
+                                    if (pickerQty > 1) pickerQty -= 1
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("−", color = Navy, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                        Text(
+                            "$clampedQty",
+                            color = Navy,
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.width(28.dp),
+                            textAlign = TextAlign.Center
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Navy)
+                                .clickable {
+                                    if (pickerQty < curAvail) pickerQty += 1
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("+", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(11.dp))
+
+                // Mini cart info
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(Color(0xFFFFFBEB))
+                        .border(1.dp, Gold2.copy(alpha = 0.45f), RoundedCornerShape(13.dp))
+                        .padding(horizontal = 13.dp, vertical = 9.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row {
+                        Text("Cart ထဲတွင် — ", color = Navy, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                        Text("$totalQty ခု", color = GoldDark, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                    Text(formatKs(totalKs), color = GoldDark, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+                }
+
+                Spacer(Modifier.height(12.dp))
+
+                // Add to cart button
+                val pricePer = first?.price ?: 0
+                Button(
+                    enabled = curAvail > 0 && clampedQty > 0,
+                    onClick = {
+                        if (currentVariant == null) return@Button
+                        val av = available(currentVariant)
+                        if (av <= 0) return@Button
+                        val useQty = clampedQty.coerceAtMost(av)
+                        addToCartInternal(currentVariant, useQty)
+                        // Reset qty, keep sheet open!
+                        pickerQty = 1
+                        // If selected color now depleted, auto-switch
+                        if (available(currentVariant) <= 0) {
+                            val alt = colorsForSize.firstOrNull { available(it) > 0 }
+                            if (alt != null) pickerColor = alt.color
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Gold2,
+                        contentColor = EspressoDark,
+                        disabledContainerColor = Color(0xFFE2E8F0),
+                        disabledContentColor = Muted
+                    ),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth().height(52.dp)
+                ) {
+                    if (curAvail <= 0) {
+                        Text("ရွေးထားတဲ့ Size/Color ကုန်နေပါပြီ", fontWeight = FontWeight.ExtraBold, color = Muted)
+                    } else {
+                        Text(
+                            "ဘောက်ချာထဲ ထည့်မည် (${formatKs(pricePer * clampedQty)})",
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 14.sp
+                        )
+                    }
                 }
             }
         }
     }
 
+    // ============= CHECKOUT SHEET =============
     if (showCheckout) {
         CheckoutSheet(
             cart = cart,
+            products = products,
             onDismiss = { showCheckout = false },
-            onDecrease = { pid -> decreaseProduct(pid) },
-            onIncrease = { pid ->
-                val prod = products.firstOrNull { it.id == pid }
-                if (prod != null) addProduct(prod)
-            },
-            processing = processing,
-            onConfirm = { method, ref, discMode, discVal, paidText ->
-                processing = true
-                scope.launch {
-                    try {
-                        val subtotal = cart.sumOf { it.price * it.qty }
-                        val discountAmount = when (discMode) {
-                            "percent" -> (subtotal * discVal / 100).coerceIn(0, subtotal)
-                            else -> discVal.coerceIn(0, subtotal)
-                        }
-                        val netTotal = subtotal - discountAmount
-                        val paid = if (method == "Cash") paidText.toIntOrNull() ?: netTotal else netTotal
-                        val change = (paid - netTotal).coerceAtLeast(0)
-
-                        val saleRef = db.collection("shops").document(shopId).collection("sales").document()
-                        val datePart = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
-                        val receiptNo = "PL-$datePart-${Random.nextInt(1000, 9999)}"
-
-                        val sale = Sale(
-                            id = saleRef.id,
-                            receiptNo = receiptNo,
-                            items = cart.toList(),
-                            subtotal = subtotal,
-                            discountType = if (discVal > 0) discMode else "none",
-                            discountValue = discVal,
-                            discountAmount = discountAmount,
-                            total = netTotal,
-                            paid = paid,
-                            change = change,
-                            paymentMethod = method,
-                            paymentRef = if (method == "Cash") "" else ref,
-                            timestamp = System.currentTimeMillis()
-                        )
-
-                        val batch = db.batch()
-                        batch.set(saleRef, sale)
-                        cart.forEach { item ->
-                            val prodRef = db.collection("shops").document(shopId).collection("products").document(item.productId)
-                            batch.update(prodRef, "stock", FieldValue.increment(-item.qty.toLong()))
-                        }
-                        batch.commit().await()
-
-                        cart.clear()
-                        showCheckout = false
-                        lastSale = sale
-                    } catch (e: Exception) {
-                        Toast.makeText(context, "Error: ${e.message}", Toast.LENGTH_LONG).show()
-                    }
-                    processing = false
-                }
+            onStep = { vid, delta -> cartStep(vid, delta) },
+            shopId = shopId,
+            db = db,
+            scope = scope,
+            context = context,
+            onSuccess = { sale ->
+                cart.clear()
+                showCheckout = false
+                lastSale = sale
             }
         )
     }
 
+    // ============= RECEIPT DIALOG (after checkout) =============
     val doneSale = lastSale
     if (doneSale != null) {
         ReceiptDialog(sale = doneSale, onDismiss = { lastSale = null })
