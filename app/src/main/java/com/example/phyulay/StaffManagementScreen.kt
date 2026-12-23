@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
@@ -66,78 +67,74 @@ fun StaffManagementScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Cream)
-            .statusBarsPadding()
-            .navigationBarsPadding()
     ) {
-        // Top Bar
+        // Navy Top Bar with status bar padding
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Navy)
-                .padding(horizontal = 12.dp, vertical = 12.dp),
+                .statusBarsPadding()
+                .padding(horizontal = 8.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(
-                    Icons.Rounded.ArrowBack,
-                    contentDescription = "နောက်သို့",
-                    tint = Color.White
-                )
+                Icon(Icons.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White)
             }
             Text(
-                "ဝန်ထမ်း အကောင့်များ",
+                "Staff Accounts",
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.titleMedium,
+                fontSize = 16.sp,
                 modifier = Modifier.weight(1f)
             )
         }
 
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(14.dp),
+            modifier = Modifier.fillMaxSize().navigationBarsPadding().padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
                 NeatCard(contentPadding = PaddingValues(15.dp)) {
                     Text(
-                        "ဝန်ထမ်းအကောင့် အသစ်ဖန်တီးရန်",
+                        "Create New Staff Account",
                         fontWeight = FontWeight.ExtraBold,
                         color = Navy,
-                        style = MaterialTheme.typography.titleMedium
+                        fontSize = 15.sp
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "နာမည်၊ အီးမေးလ်နှင့် စကားဝှက် ထည့်ပါ။ ဝန်ထမ်းက Login မှာ အဲဒါနဲ့ ဝင်နိုင်ပါမည်။",
+                        "Enter name, email and password. Staff can sign in using these credentials.",
                         color = Muted,
-                        style = MaterialTheme.typography.bodySmall
+                        fontSize = 11.5.sp,
+                        lineHeight = 16.sp
                     )
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(13.dp))
 
                     OutlinedTextField(
                         value = name,
                         onValueChange = { name = it },
-                        label = { Text("ဝန်ထမ်း နာမည်") },
+                        label = { Text("Staff Name", fontSize = 11.sp) },
                         singleLine = true,
-                        shape = RoundedCornerShape(13.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(9.dp))
                     OutlinedTextField(
                         value = email,
                         onValueChange = { email = it.trim() },
-                        label = { Text("အီးမေးလ်") },
+                        label = { Text("Email", fontSize = 11.sp) },
                         singleLine = true,
-                        shape = RoundedCornerShape(13.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(9.dp))
                     OutlinedTextField(
                         value = password,
                         onValueChange = { password = it },
-                        label = { Text("စကားဝှက် (၆ လုံးအထက်)") },
+                        label = { Text("Password (min 6 chars)", fontSize = 11.sp) },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
-                        shape = RoundedCornerShape(13.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(14.dp))
@@ -146,15 +143,15 @@ fun StaffManagementScreen(
                         enabled = !creating,
                         onClick = {
                             if (name.isBlank()) {
-                                Toast.makeText(context, "ဝန်ထမ်း နာမည် ထည့်ပါ", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "Enter staff name", Toast.LENGTH_SHORT).show()
                                 return@Button
                             }
                             if (email.isBlank() || !email.contains("@")) {
-                                Toast.makeText(context, "အီးမေးလ် မှန်ကန်စွာ ထည့်ပါ", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "Enter a valid email", Toast.LENGTH_SHORT).show()
                                 return@Button
                             }
                             if (password.length < 6) {
-                                Toast.makeText(context, "စကားဝှက် ၆ လုံးအထက် ထည့်ပါ", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "Password must be at least 6 characters", Toast.LENGTH_SHORT).show()
                                 return@Button
                             }
 
@@ -164,7 +161,7 @@ fun StaffManagementScreen(
                                 try {
                                     val options = FirebaseOptions.fromResource(context)
                                     if (options == null) {
-                                        Toast.makeText(context, "Firebase config မတွေ့ပါ", Toast.LENGTH_LONG).show()
+                                        Toast.makeText(context, "Firebase config not found", Toast.LENGTH_LONG).show()
                                         creating = false
                                         return@launch
                                     }
@@ -172,8 +169,7 @@ fun StaffManagementScreen(
                                     secondaryApp = FirebaseApp.initializeApp(context, options, appName)
                                     val secAuth = FirebaseAuth.getInstance(secondaryApp)
                                     val res = secAuth.createUserWithEmailAndPassword(email, password).await()
-                                    val newUid = res.user?.uid
-                                        ?: throw Exception("UID မရပါ")
+                                    val newUid = res.user?.uid ?: throw Exception("UID unavailable")
 
                                     db.collection("users").document(newUid).set(
                                         UserProfile(
@@ -191,38 +187,25 @@ fun StaffManagementScreen(
                                     password = ""
                                     Toast.makeText(
                                         context,
-                                        "ဝန်ထမ်းအကောင့် ဖန်တီးပြီးပါပြီ — ${res.user?.email}",
+                                        "Staff account created — ${res.user?.email}",
                                         Toast.LENGTH_LONG
                                     ).show()
                                 } catch (e: Exception) {
-                                    Toast.makeText(
-                                        context,
-                                        "Error: ${e.message}",
-                                        Toast.LENGTH_LONG
-                                    ).show()
+                                    Toast.makeText(context, "Error: ${e.message}", Toast.LENGTH_LONG).show()
                                 } finally {
-                                    try {
-                                        secondaryApp?.delete()
-                                    } catch (_: Exception) {}
+                                    try { secondaryApp?.delete() } catch (_: Exception) {}
                                     creating = false
                                 }
                             }
                         },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Gold2,
-                            contentColor = EspressoDark
-                        ),
+                        colors = ButtonDefaults.buttonColors(containerColor = Gold2, contentColor = EspressoDark),
                         shape = RoundedCornerShape(13.dp),
-                        modifier = Modifier.fillMaxWidth().height(50.dp)
+                        modifier = Modifier.fillMaxWidth().height(48.dp)
                     ) {
                         if (creating) {
-                            CircularProgressIndicator(
-                                color = EspressoDark,
-                                strokeWidth = 2.dp,
-                                modifier = Modifier.size(20.dp)
-                            )
+                            CircularProgressIndicator(color = EspressoDark, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
                         } else {
-                            Text("ဝန်ထမ်းအကောင့် ဖန်တီးမည်", fontWeight = FontWeight.ExtraBold)
+                            Text("Create Staff Account", fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
                         }
                     }
                 }
@@ -230,21 +213,17 @@ fun StaffManagementScreen(
 
             item {
                 Text(
-                    "လက်ရှိ ဝန်ထမ်းများ (${staffList.size})",
+                    "Current Staff (${staffList.size})",
                     fontWeight = FontWeight.ExtraBold,
                     color = Navy,
-                    style = MaterialTheme.typography.titleMedium
+                    fontSize = 14.sp
                 )
             }
 
             if (staffList.isEmpty()) {
                 item {
                     NeatCard {
-                        Text(
-                            "ဝန်ထမ်း အကောင့် မရှိသေးပါ",
-                            color = Muted,
-                            style = MaterialTheme.typography.bodySmall
-                        )
+                        Text("No staff accounts yet", color = Muted, fontSize = 12.sp)
                     }
                 }
             } else {
@@ -255,14 +234,11 @@ fun StaffManagementScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box(
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(CircleShape)
-                                    .background(Navy),
+                                modifier = Modifier.size(40.dp).clip(CircleShape).background(Navy),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = st.name.trim().take(1).ifBlank { "S" },
+                                    text = st.name.trim().take(1).uppercase().ifBlank { "S" },
                                     color = Gold,
                                     fontWeight = FontWeight.ExtraBold
                                 )
@@ -270,31 +246,19 @@ fun StaffManagementScreen(
                             Spacer(Modifier.width(11.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(
-                                    st.name.ifBlank { "ဝန်ထမ်း" },
+                                    st.name.ifBlank { "Staff" },
                                     fontWeight = FontWeight.ExtraBold,
                                     color = Navy,
-                                    style = MaterialTheme.typography.bodyMedium
+                                    fontSize = 13.5.sp
                                 )
-                                Text(
-                                    st.email,
-                                    color = Muted,
-                                    style = MaterialTheme.typography.bodySmall
-                                )
+                                Text(st.email, color = Muted, fontSize = 11.sp)
                             }
                             Box(
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(Color(0xFFFFE4E6))
-                                    .clickable { deleteTarget = st },
+                                modifier = Modifier.size(34.dp).clip(RoundedCornerShape(10.dp))
+                                    .background(Color(0xFFFFE4E6)).clickable { deleteTarget = st },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    Icons.Rounded.Delete,
-                                    contentDescription = "ဖျက်မည်",
-                                    tint = Rose,
-                                    modifier = Modifier.size(18.dp)
-                                )
+                                Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = Rose, modifier = Modifier.size(18.dp))
                             }
                         }
                     }
@@ -303,43 +267,29 @@ fun StaffManagementScreen(
         }
     }
 
-    // Delete Confirm
     val target = deleteTarget
     if (target != null) {
         AlertDialog(
             onDismissRequest = { if (!deleting) deleteTarget = null },
             containerColor = SurfaceWhite,
             shape = RoundedCornerShape(22.dp),
-            title = {
-                Text(
-                    "ဝန်ထမ်းအကောင့် ဖျက်မည်လား?",
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Navy
-                )
-            },
+            title = { Text("Delete Staff Account?", fontWeight = FontWeight.ExtraBold, color = Navy, fontSize = 16.sp) },
             text = {
                 Column {
-                    Text(
-                        "${target.name} • ${target.email}",
-                        fontWeight = FontWeight.Bold,
-                        color = Navy
-                    )
+                    Text("${target.name} · ${target.email}", fontWeight = FontWeight.Bold, color = Navy, fontSize = 12.5.sp)
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "ဖျက်လိုက်ရင် သူ့အကောင့်နဲ့ Login ဝင်၍ မရတော့ပါ။ သူဖြည့်ထားတဲ့ စာရင်းများ မပျက်ပါ။",
+                        "This staff member will no longer be able to sign in. Sales history remains intact.",
                         color = Muted,
-                        style = MaterialTheme.typography.bodySmall
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp
                     )
                 }
             },
             confirmButton = {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        enabled = !deleting,
-                        onClick = { deleteTarget = null },
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text("မဖျက်တော့ပါ", color = Navy, fontWeight = FontWeight.Bold)
+                    OutlinedButton(enabled = !deleting, onClick = { deleteTarget = null }, shape = RoundedCornerShape(12.dp)) {
+                        Text("Cancel", color = Navy, fontWeight = FontWeight.Bold)
                     }
                     Button(
                         enabled = !deleting,
@@ -348,38 +298,20 @@ fun StaffManagementScreen(
                             scope.launch {
                                 try {
                                     db.collection("users").document(target.uid).delete().await()
-                                    Toast.makeText(
-                                        context,
-                                        "ဝန်ထမ်းအကောင့် ဖျက်ပြီးပါပြီ",
-                                        Toast.LENGTH_LONG
-                                    ).show()
+                                    Toast.makeText(context, "Staff account deleted", Toast.LENGTH_LONG).show()
                                     deleteTarget = null
                                 } catch (e: Exception) {
-                                    Toast.makeText(
-                                        context,
-                                        "Error: ${e.message}",
-                                        Toast.LENGTH_LONG
-                                    ).show()
+                                    Toast.makeText(context, "Error: ${e.message}", Toast.LENGTH_LONG).show()
                                 } finally {
                                     deleting = false
                                 }
                             }
                         },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Rose,
-                            contentColor = Color.White
-                        ),
+                        colors = ButtonDefaults.buttonColors(containerColor = Rose, contentColor = Color.White),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        if (deleting) {
-                            CircularProgressIndicator(
-                                color = Color.White,
-                                strokeWidth = 2.dp,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        } else {
-                            Text("ဖျက်မည်", fontWeight = FontWeight.ExtraBold)
-                        }
+                        if (deleting) CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+                        else Text("Delete", fontWeight = FontWeight.ExtraBold)
                     }
                 }
             }
