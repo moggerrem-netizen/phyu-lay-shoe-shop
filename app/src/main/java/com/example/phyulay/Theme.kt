@@ -3,10 +3,14 @@ package com.example.phyulay
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 val Navy = Color(0xFF0F172A)
 val Navy2 = Color(0xFF1E293B)
@@ -50,18 +54,32 @@ private val PhyuColors = lightColorScheme(
     onError = Color.White
 )
 
+private val PhyuTypography = Typography(
+    headlineMedium = TextStyle(fontWeight = FontWeight.ExtraBold, fontSize = 26.sp, lineHeight = 30.sp, letterSpacing = 0.sp),
+    titleLarge = TextStyle(fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, lineHeight = 22.sp),
+    titleMedium = TextStyle(fontWeight = FontWeight.ExtraBold, fontSize = 14.5.sp, lineHeight = 18.sp),
+    titleSmall = TextStyle(fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 17.sp),
+    bodyLarge = TextStyle(fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 19.sp),
+    bodyMedium = TextStyle(fontWeight = FontWeight.Normal, fontSize = 12.5.sp, lineHeight = 17.sp),
+    bodySmall = TextStyle(fontWeight = FontWeight.Normal, fontSize = 11.5.sp, lineHeight = 15.sp),
+    labelLarge = TextStyle(fontWeight = FontWeight.Bold, fontSize = 12.5.sp, lineHeight = 16.sp),
+    labelMedium = TextStyle(fontWeight = FontWeight.Bold, fontSize = 11.5.sp, lineHeight = 15.sp),
+    labelSmall = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 10.sp, lineHeight = 13.sp)
+)
+
 private val PhyuShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp)
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(24.dp)
 )
 
 @Composable
 fun PhyuLayTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = PhyuColors,
+        typography = PhyuTypography,
         shapes = PhyuShapes,
         content = content
     )
