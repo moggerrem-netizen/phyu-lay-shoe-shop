@@ -3,7 +3,8 @@ package com.example.phyulay
 data class UserProfile(
     val uid: String = "",
     val email: String = "",
-    val role: String = "staff",
+    val name: String = "",
+    val role: String = "staff",   // "owner" | "staff"
     val shopId: String = ""
 )
 
@@ -15,7 +16,7 @@ data class Product(
     val size: String = "",
     val color: String = "",
     val stock: Int = 0,
-    val typePrefix: String = "M" // M = ကျားဝတ်, W = မဝတ်, C = ကလေးဝတ်
+    val typePrefix: String = "M"  // M = ကျားဝတ်, W = မဝတ်, C = ကလေးဝတ်
 )
 
 data class SaleItem(
