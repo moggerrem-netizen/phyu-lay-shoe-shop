@@ -34,7 +34,6 @@ fun AppLaunchWithAnimation(
         LocalConfiguration.current.screenHeightDp.dp.toPx()
     }
 
-    // 1f = hidden, 0f = fully shown
     val revealProgress = remember { Animatable(1f) }
     val splashAlpha = remember { Animatable(1f) }
     val dividerWidth = remember { Animatable(0f) }
@@ -53,7 +52,6 @@ fun AppLaunchWithAnimation(
 
             delay(300)
 
-            // 1) Type "Phyu Lay"
             val mainText = "Phyu Lay"
             for (i in mainText.indices) {
                 typedMain = mainText.substring(0, i + 1)
@@ -62,14 +60,12 @@ fun AppLaunchWithAnimation(
 
             delay(140)
 
-            // 2) Type "SHOE SHOP"
             val subText = "SHOE SHOP"
             for (i in subText.indices) {
                 typedSub = subText.substring(0, i + 1)
                 delay(70)
             }
 
-            // 3) Expand gold divider
             delay(60)
             launch {
                 dividerWidth.animateTo(
@@ -78,12 +74,9 @@ fun AppLaunchWithAnimation(
                 )
             }
 
-            // 4) Pause ~1 second
             delay(1050)
 
-            // 5) Reveal based on login state
             if (isLoggedIn) {
-                // Logged in -> Dashboard raises up from bottom
                 launch {
                     revealProgress.animateTo(
                         targetValue = 0f,
@@ -93,7 +86,6 @@ fun AppLaunchWithAnimation(
                     showSplashStage = false
                 }
             } else {
-                // Not logged in -> Login appears from center
                 launch {
                     splashAlpha.animateTo(
                         targetValue = 0f,
@@ -110,8 +102,6 @@ fun AppLaunchWithAnimation(
     }
 
     Box(Modifier.fillMaxSize()) {
-
-        // Underlying content (Dashboard or Login)
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -137,7 +127,6 @@ fun AppLaunchWithAnimation(
             }
         }
 
-        // Splash backdrop (Espresso + Gold Glow)
         if (showSplashStage) {
             Box(
                 modifier = Modifier
@@ -147,11 +136,7 @@ fun AppLaunchWithAnimation(
                     }
                     .background(
                         Brush.verticalGradient(
-                            listOf(
-                                EspressoTop,
-                                EspressoDark,
-                                EspressoBottom
-                            )
+                            listOf(EspressoTop, EspressoDark, EspressoBottom)
                         )
                     ),
                 contentAlignment = Alignment.Center
@@ -162,10 +147,7 @@ fun AppLaunchWithAnimation(
                         .clip(CircleShape)
                         .background(
                             Brush.radialGradient(
-                                listOf(
-                                    Gold2.copy(alpha = 0.22f),
-                                    Color.Transparent
-                                )
+                                listOf(Gold2.copy(alpha = 0.22f), Color.Transparent)
                             )
                         )
                 )
@@ -182,9 +164,7 @@ fun AppLaunchWithAnimation(
                         fontFamily = FontFamily.Serif,
                         letterSpacing = 2.5.sp
                     )
-
                     Spacer(Modifier.height(8.dp))
-
                     Text(
                         text = typedSub,
                         color = Color(0xFFE6D5B8),
@@ -192,20 +172,14 @@ fun AppLaunchWithAnimation(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 3.5.sp
                     )
-
                     Spacer(Modifier.height(16.dp))
-
                     Box(
                         modifier = Modifier
                             .width(dividerWidth.value.dp)
                             .height(2.dp)
                             .background(
                                 Brush.horizontalGradient(
-                                    listOf(
-                                        Color.Transparent,
-                                        Gold2,
-                                        Color.Transparent
-                                    )
+                                    listOf(Color.Transparent, Gold2, Color.Transparent)
                                 )
                             )
                     )
