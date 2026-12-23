@@ -6,8 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -25,10 +25,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
@@ -61,13 +63,18 @@ fun SalesHistoryScreen(
         .toList()
         .sortedByDescending { it.first }
 
-    Column(Modifier.fillMaxSize().background(Cream)) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Cream)
+            .statusBarsPadding()
+    ) {
         // Top Bar
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Navy)
-                .padding(horizontal = 12.dp, vertical = 14.dp),
+                .padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
@@ -81,7 +88,7 @@ fun SalesHistoryScreen(
                 "စာရင်း",
                 color = Color.White,
                 fontWeight = FontWeight.ExtraBold,
-                style = MaterialTheme.typography.titleLarge,
+                fontSize = 16.sp,
                 modifier = Modifier.weight(1f),
                 textAlign = TextAlign.Center
             )
@@ -91,14 +98,28 @@ fun SalesHistoryScreen(
         if (groupedByDate.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        Icons.Rounded.ReceiptLong,
-                        contentDescription = null,
-                        tint = Muted,
-                        modifier = Modifier.size(48.dp)
+                    Box(
+                        Modifier
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFEEF2F7)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Rounded.ReceiptLong,
+                            contentDescription = null,
+                            tint = Navy,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text("စာရင်း မရှိသေးပါ", color = Navy, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "အရောင်းတင်ပြီးရင် ဒီမှာ ပေါ်လာပါမည်",
+                        color = Muted,
+                        fontSize = 11.5.sp
                     )
-                    Spacer(Modifier.height(8.dp))
-                    Text("စာရင်း မရှိသေးပါ", color = Muted)
                 }
             }
         } else {
@@ -113,12 +134,13 @@ fun SalesHistoryScreen(
                             modifier = Modifier.padding(
                                 start = 16.dp,
                                 end = 16.dp,
-                                top = 16.dp,
+                                top = 14.dp,
                                 bottom = 6.dp
                             )
                         )
                     }
-                    items(daySales, key = { it.id }) { s ->
+                    items(daySales.size, key = { "sale_${daySales[it].id}" }) { idx ->
+                        val s = daySales[idx]
                         TransactionRow(
                             sale = s,
                             timeText = timeFmt.format(Date(s.timestamp)),
@@ -149,7 +171,7 @@ fun SalesHistoryScreen(
                 Box(
                     modifier = Modifier
                         .size(54.dp)
-                        .clip(RoundedCornerShape(50))
+                        .clip(CircleShape)
                         .background(Color(0xFFFFE4E6)),
                     contentAlignment = Alignment.Center
                 ) {
@@ -187,7 +209,7 @@ fun SalesHistoryScreen(
                             .padding(10.dp)
                     ) {
                         Text(
-                            "${target.receiptNo} • ${target.total} Ks",
+                            "${target.receiptNo} • ${formatKs(target.total)}",
                             fontWeight = FontWeight.ExtraBold,
                             color = Navy,
                             style = MaterialTheme.typography.bodyMedium
@@ -199,14 +221,14 @@ fun SalesHistoryScreen(
                             "$payStr • ${target.items.joinToString(", ") { it.displayLabel() }}",
                             style = MaterialTheme.typography.labelSmall,
                             color = Muted,
-                            modifier = Modifier.padding(top = 2.dp)
+                            modifier = Modifier.padding(top = 3.dp)
                         )
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(7.dp))
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(20.dp))
                                 .background(GoldSoft)
-                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
                         ) {
                             Text(
                                 "ဆိုင်ရှင် ဖျက်ခွင့်ရှိသည်",
@@ -238,6 +260,7 @@ fun SalesHistoryScreen(
                             scope.launch {
                                 try {
                                     val batch = db.batch()
+
                                     // ၁။ Sale document ဖျက်မည်
                                     val saleRef = db.collection("shops")
                                         .document(shopId).collection("sales")
@@ -324,7 +347,7 @@ private fun TransactionRow(
         Box(
             modifier = Modifier
                 .size(42.dp)
-                .clip(RoundedCornerShape(50))
+                .clip(CircleShape)
                 .background(Color(0xFFEEF2F6)),
             contentAlignment = Alignment.Center
         ) {
@@ -361,7 +384,7 @@ private fun TransactionRow(
 
         Column(horizontalAlignment = Alignment.End) {
             Text(
-                "+ ${sale.total} Ks",
+                "+ ${formatNum(sale.total)} Ks",
                 fontWeight = FontWeight.ExtraBold,
                 color = Emerald,
                 style = MaterialTheme.typography.bodyMedium
@@ -423,7 +446,7 @@ fun ReceiptDialog(sale: Sale, onDismiss: () -> Unit) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 460.dp)
+                    .heightIn(max = 480.dp)
                     .verticalScroll(rememberScrollState())
             ) {
                 // Paper Receipt Card
@@ -438,7 +461,8 @@ fun ReceiptDialog(sale: Sale, onDismiss: () -> Unit) {
                     Text(
                         "PHYU LAY",
                         fontWeight = FontWeight.ExtraBold,
-                        style = MaterialTheme.typography.titleMedium,
+                        fontFamily = FontFamily.Serif,
+                        fontSize = 18.sp,
                         color = Navy
                     )
                     Text("BKK Fashion", style = MaterialTheme.typography.bodySmall, color = Muted)
@@ -507,7 +531,7 @@ fun ReceiptDialog(sale: Sale, onDismiss: () -> Unit) {
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                "${item.price * item.qty}",
+                                formatNum(item.price * item.qty),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Navy,
                                 fontWeight = FontWeight.Bold
@@ -528,7 +552,7 @@ fun ReceiptDialog(sale: Sale, onDismiss: () -> Unit) {
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text("စုစုပေါင်း", style = MaterialTheme.typography.bodySmall, color = Muted)
-                        Text("${sale.subtotal} Ks", style = MaterialTheme.typography.bodySmall, color = Navy)
+                        Text(formatKs(sale.subtotal), style = MaterialTheme.typography.bodySmall, color = Navy)
                     }
                     if (sale.discountAmount > 0) {
                         Row(
@@ -536,7 +560,7 @@ fun ReceiptDialog(sale: Sale, onDismiss: () -> Unit) {
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text("လျှော့စျေး", style = MaterialTheme.typography.bodySmall, color = Muted)
-                            Text("-${sale.discountAmount} Ks", style = MaterialTheme.typography.bodySmall, color = Rose)
+                            Text("-${formatKs(sale.discountAmount)}", style = MaterialTheme.typography.bodySmall, color = Rose)
                         }
                     }
                     Row(
@@ -550,7 +574,7 @@ fun ReceiptDialog(sale: Sale, onDismiss: () -> Unit) {
                             color = Navy
                         )
                         Text(
-                            "${sale.total} Ks",
+                            formatKs(sale.total),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.ExtraBold,
                             color = GoldDark
@@ -561,14 +585,14 @@ fun ReceiptDialog(sale: Sale, onDismiss: () -> Unit) {
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text("ရှင်းပြီးငွေ", style = MaterialTheme.typography.bodySmall, color = Muted)
-                        Text("${sale.paid} Ks", style = MaterialTheme.typography.bodySmall, color = Navy)
+                        Text(formatKs(sale.paid), style = MaterialTheme.typography.bodySmall, color = Navy)
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text("ပြန်အမ်းငွေ", style = MaterialTheme.typography.bodySmall, color = Muted)
-                        Text("${sale.change} Ks", style = MaterialTheme.typography.bodySmall, color = Navy)
+                        Text(formatKs(sale.change), style = MaterialTheme.typography.bodySmall, color = Navy)
                     }
 
                     Spacer(Modifier.height(10.dp))
@@ -582,18 +606,18 @@ fun ReceiptDialog(sale: Sale, onDismiss: () -> Unit) {
 
                 Spacer(Modifier.height(14.dp))
 
-                // Button 1: ဖုန်းထဲသိမ်းမည် (Gold, full width)
+                // Button 1: ဖုန်းထဲသိမ်းမည် (Gold, full width) -> Gallery PNG
                 Button(
                     enabled = !saving,
                     onClick = {
                         saving = true
                         scope.launch {
-                            val res = ReceiptHelper.saveReceiptToDownloads(context, sale)
+                            val res = ReceiptHelper.saveReceiptToGallery(context, sale)
                             saving = false
                             res.onSuccess { path ->
                                 Toast.makeText(
                                     context,
-                                    "သိမ်းဆည်းပြီးပါပြီ — $path",
+                                    "Gallery ထဲ သိမ်းပြီးပါပြီ — $path",
                                     Toast.LENGTH_LONG
                                 ).show()
                             }.onFailure { err ->
@@ -638,7 +662,7 @@ fun ReceiptDialog(sale: Sale, onDismiss: () -> Unit) {
                         if (printers.isEmpty()) {
                             Toast.makeText(
                                 context,
-                                "Bluetooth Printer ချိတ်ထားတာ မတွေ့ပါ",
+                                "Bluetooth Printer မချိတ်ထားပါ။ Settings → Bluetooth မှ Printer ကို ချိတ်ပါ။",
                                 Toast.LENGTH_LONG
                             ).show()
                         } else {
