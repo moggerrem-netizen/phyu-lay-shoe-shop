@@ -73,51 +73,34 @@ fun ProductsTab(
                 CompactSearchBox(
                     value = search,
                     onValueChange = { search = it },
-                    placeholder = "Item Code / အမျိုးအစား / Size / Color",
+                    placeholder = "Search code, category, size, color",
                     leadingIcon = Icons.Rounded.Search
                 )
             }
 
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp)
-                    .horizontalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                FilterPill("အားလုံး", filter == "all") { filter = "all" }
-                FilterPill("ကျားဝတ် M", filter == "M") { filter = "M" }
-                FilterPill("မဝတ် W", filter == "W") { filter = "W" }
-                FilterPill("ကလေးဝတ် C", filter == "C") { filter = "C" }
+                FilterPill("All", filter == "all") { filter = "all" }
+                FilterPill("Men (M)", filter == "M") { filter = "M" }
+                FilterPill("Women (W)", filter == "W") { filter = "W" }
+                FilterPill("Kids (C)", filter == "C") { filter = "C" }
             }
 
             if (grouped.isEmpty()) {
-                Box(
-                    Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(
                             Modifier.size(56.dp).clip(RoundedCornerShape(50)).background(Color(0xFFEEF2F7)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                Icons.Rounded.Inventory2,
-                                contentDescription = null,
-                                tint = Navy,
-                                modifier = Modifier.size(26.dp)
-                            )
+                            Icon(Icons.Rounded.Inventory2, contentDescription = null, tint = Navy, modifier = Modifier.size(26.dp))
                         }
                         Spacer(Modifier.height(10.dp))
-                        Text("ပစ္စည်း မရှိသေးပါ", color = Navy, fontWeight = FontWeight.Bold)
+                        Text("No products yet", color = Navy, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(4.dp))
-                        Text(
-                            "ရှာဖွေမှုစာသားကို ပြောင်းကြည့်ပါ\nသို့မဟုတ် + နှိပ်ပြီး အသစ်ထည့်ပါ",
-                            color = Muted,
-                            fontSize = 11.5.sp,
-                            lineHeight = 16.sp,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                        )
+                        Text("Tap + to add new stock", color = Muted, fontSize = 11.5.sp)
                     }
                 }
             } else {
@@ -147,7 +130,7 @@ fun ProductsTab(
                 shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.align(Alignment.BottomEnd).padding(18.dp)
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = "ထည့်")
+                Icon(Icons.Rounded.Add, contentDescription = "Add")
             }
         }
     }
@@ -195,13 +178,7 @@ private fun FilterPill(label: String, selected: Boolean, onClick: () -> Unit) {
             .clickable { onClick() }
             .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
-        Text(
-            label,
-            color = fg,
-            fontSize = 11.5.sp,
-            fontWeight = FontWeight.ExtraBold,
-            maxLines = 1
-        )
+        Text(label, color = fg, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
     }
 }
 
@@ -216,7 +193,7 @@ private fun ProductGroupCard(
     val first = variants.firstOrNull() ?: return
     val totalStock = variants.sumOf { it.stock }
 
-    NeatCard {
+    NeatCard(contentPadding = PaddingValues(14.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Top,
@@ -224,49 +201,25 @@ private fun ProductGroupCard(
         ) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        itemCode,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Navy,
-                        fontSize = 15.sp
-                    )
+                    Text(itemCode, fontWeight = FontWeight.ExtraBold, color = Navy, fontSize = 15.sp)
                     if (first.categoryName.isNotBlank()) {
                         Spacer(Modifier.width(6.dp))
                         Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(7.dp))
-                                .background(GoldSoft)
+                            modifier = Modifier.clip(RoundedCornerShape(7.dp)).background(GoldSoft)
                                 .padding(horizontal = 7.dp, vertical = 2.dp)
                         ) {
-                            Text(
-                                first.categoryName,
-                                color = GoldDark,
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.ExtraBold
-                            )
+                            Text(first.categoryName, color = GoldDark, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold)
                         }
                     }
                 }
                 Spacer(Modifier.height(3.dp))
-                Text(
-                    formatKs(first.price),
-                    color = Muted,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Text(formatKs(first.price), color = Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
             Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Color(0xFFEEF2F7))
+                modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(Color(0xFFEEF2F7))
                     .padding(horizontal = 10.dp, vertical = 4.dp)
             ) {
-                Text(
-                    "စုစုပေါင်း $totalStock ခု",
-                    color = Navy,
-                    fontSize = 10.5.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
+                Text("Total: $totalStock", color = Navy, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold)
             }
         }
 
@@ -274,12 +227,11 @@ private fun ProductGroupCard(
 
         variants.forEach { v ->
             val bgFg = when {
-                v.stock <= 0 -> Color(0xFFFFE4E6) to Color(0xFFBE123C)
                 v.stock <= 2 -> Color(0xFFFFE4E6) to Color(0xFFBE123C)
                 v.stock <= 5 -> Color(0xFFFEF3C7) to Color(0xFFB45309)
                 else -> Color(0xFFDCFCE7) to Color(0xFF15803D)
             }
-            val colorText = if (v.color.isNotBlank()) " • ${v.color}" else ""
+            val colorText = if (v.color.isNotBlank()) " · ${v.color}" else ""
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -290,18 +242,8 @@ private fun ProductGroupCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    "Size ${v.size}$colorText",
-                    color = bgFg.second,
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    "${v.stock} ခု",
-                    color = bgFg.second,
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
+                Text("Size ${v.size}$colorText", color = bgFg.second, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                Text("${v.stock} pcs", color = bgFg.second, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
             }
         }
 
@@ -319,28 +261,24 @@ private fun ProductGroupCard(
                 ) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(5.dp))
-                    Text("Stock ဖြည့်မည်", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text("Add Stock", fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
                 OutlinedButton(
                     onClick = { onEdit(first) },
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = Color(0xFFF1F5F9),
-                        contentColor = Navy
-                    ),
+                    colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFFF1F5F9), contentColor = Navy),
                     border = androidx.compose.foundation.BorderStroke(1.dp, LineGray),
                     shape = RoundedCornerShape(11.dp),
                     contentPadding = PaddingValues(horizontal = 13.dp, vertical = 10.dp)
                 ) {
                     Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("ပြင်", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text("Edit", fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
             }
         }
     }
 }
 
-// ============= ADD PRODUCT SHEET =============
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AddProductSheet(
@@ -373,56 +311,41 @@ private fun AddProductSheet(
                 .padding(bottom = 20.dp)
                 .verticalScroll(rememberScrollState())
         ) {
-            Text("Stock ဖြည့်မည် / ပစ္စည်းအသစ်", fontWeight = FontWeight.ExtraBold, color = Navy, fontSize = 17.sp)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                "Item Code ရှေ့ဆုံးစာလုံးကို M / W / C ကြိုထည့်ထားပါမည်",
-                color = Muted,
-                fontSize = 11.5.sp
-            )
+            Text("Add Stock / New Item", fontWeight = FontWeight.ExtraBold, color = Navy, fontSize = 16.5.sp)
+            Spacer(Modifier.height(3.dp))
+            Text("Select type and enter item details", color = Muted, fontSize = 11.sp)
 
             Spacer(Modifier.height(14.dp))
-            Text("၁။ အမျိုးအစား ရွေးပါ", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Type", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(7.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("M" to "ကျားဝတ်", "W" to "မဝတ်", "C" to "ကလေးဝတ်").forEach { (p, lbl) ->
+                listOf("M" to "Men", "W" to "Women", "C" to "Kids").forEach { (p, lbl) ->
                     val sel = prefix == p
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(13.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .background(if (sel) Navy else SurfaceWhite)
-                            .border(1.5.dp, if (sel) Navy else LineGray, RoundedCornerShape(13.dp))
+                            .border(1.5.dp, if (sel) Navy else LineGray, RoundedCornerShape(12.dp))
                             .clickable { prefix = p }
-                            .padding(vertical = 10.dp),
+                            .padding(vertical = 9.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(7.dp))
+                            modifier = Modifier.clip(RoundedCornerShape(7.dp))
                                 .background(if (sel) Gold2 else Color(0xFFE6EAF0))
                                 .padding(horizontal = 8.dp, vertical = 2.dp)
                         ) {
-                            Text(
-                                p,
-                                color = if (sel) EspressoDark else Navy,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 11.5.sp
-                            )
+                            Text(p, color = if (sel) EspressoDark else Navy, fontWeight = FontWeight.ExtraBold, fontSize = 11.5.sp)
                         }
                         Spacer(Modifier.height(4.dp))
-                        Text(
-                            lbl,
-                            color = if (sel) GoldLight else Muted,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.5.sp
-                        )
+                        Text(lbl, color = if (sel) GoldLight else Muted, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
                     }
                 }
             }
 
             Spacer(Modifier.height(14.dp))
-            Text("၂။ Item Code နှင့် အမျိုးအစားနာမည်", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Item Code & Category", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(7.dp))
 
             Row(
@@ -431,17 +354,15 @@ private fun AddProductSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(11.dp))
-                        .background(Navy)
-                        .padding(horizontal = 13.dp, vertical = 11.dp)
+                    modifier = Modifier.clip(RoundedCornerShape(11.dp)).background(Navy)
+                        .padding(horizontal = 13.dp, vertical = 12.dp)
                 ) {
-                    Text(prefix, color = Gold, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+                    Text(prefix, color = Gold, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
                 }
                 OutlinedTextField(
                     value = suffix,
                     onValueChange = { suffix = it.trim() },
-                    placeholder = { Text("ဥပမာ — 00012") },
+                    label = { Text("Code Number", fontSize = 11.sp) },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.weight(1f)
@@ -453,57 +374,41 @@ private fun AddProductSheet(
                 OutlinedTextField(
                     value = category,
                     onValueChange = { category = it },
-                    label = { Text("အမျိုးအစားနာမည်") },
+                    label = { Text("Category Name", fontSize = 11.sp) },
                     singleLine = true,
-                    shape = RoundedCornerShape(13.dp),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.weight(1.2f)
                 )
                 OutlinedTextField(
                     value = price,
                     onValueChange = { price = it.filter { c -> c.isDigit() } },
-                    label = { Text("ဈေးနှုန်း") },
+                    label = { Text("Price (Ks)", fontSize = 11.sp) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    shape = RoundedCornerShape(13.dp),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.weight(1f)
                 )
             }
 
             Spacer(Modifier.height(14.dp))
-            Text("၃။ Size / Color / အရေအတွက်", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Variants", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(7.dp))
 
             variants.forEachIndexed { idx, v ->
-                NeatCard(
-                    modifier = Modifier.padding(bottom = 9.dp),
-                    contentPadding = PaddingValues(11.dp)
-                ) {
+                NeatCard(modifier = Modifier.padding(bottom = 9.dp), contentPadding = PaddingValues(11.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(
-                            "Variant ${idx + 1}",
-                            color = GoldDark,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 11.sp
-                        )
+                        Text("Variant ${idx + 1}", color = GoldDark, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
                         if (variants.size > 1) {
                             Box(
-                                modifier = Modifier
-                                    .size(28.dp)
-                                    .clip(RoundedCornerShape(9.dp))
-                                    .background(Color(0xFFFFE4E6))
-                                    .clickable { variants.removeAt(idx) },
+                                modifier = Modifier.size(28.dp).clip(RoundedCornerShape(9.dp))
+                                    .background(Color(0xFFFFE4E6)).clickable { variants.removeAt(idx) },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    Icons.Rounded.Delete,
-                                    contentDescription = null,
-                                    tint = Rose,
-                                    modifier = Modifier.size(15.dp)
-                                )
+                                Icon(Icons.Rounded.Delete, contentDescription = null, tint = Rose, modifier = Modifier.size(15.dp))
                             }
                         }
                     }
@@ -512,7 +417,7 @@ private fun AddProductSheet(
                         OutlinedTextField(
                             value = v.size,
                             onValueChange = { variants[idx] = v.copy(size = it) },
-                            label = { Text("Size") },
+                            label = { Text("Size", fontSize = 11.sp) },
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f)
@@ -520,7 +425,7 @@ private fun AddProductSheet(
                         OutlinedTextField(
                             value = v.color,
                             onValueChange = { variants[idx] = v.copy(color = it) },
-                            label = { Text("Color") },
+                            label = { Text("Color", fontSize = 11.sp) },
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f)
@@ -530,7 +435,7 @@ private fun AddProductSheet(
                     OutlinedTextField(
                         value = v.stock,
                         onValueChange = { variants[idx] = v.copy(stock = it.filter { c -> c.isDigit() }) },
-                        label = { Text("Stock အရေအတွက်") },
+                        label = { Text("Stock Qty", fontSize = 11.sp) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -546,16 +451,13 @@ private fun AddProductSheet(
             OutlinedButton(
                 onClick = { variants.add(VariantInput()) },
                 border = androidx.compose.foundation.BorderStroke(1.5.dp, Gold2),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = Color(0xFFFFFBEB),
-                    contentColor = Navy
-                ),
-                shape = RoundedCornerShape(13.dp),
+                colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFFFFFBEB), contentColor = Navy),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(5.dp))
-                Text("အခြား Size / Color ထပ်ထည့်မည်", fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp)
+                Text("Add Another Variant", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
             }
 
             Spacer(Modifier.height(14.dp))
@@ -585,9 +487,7 @@ private fun AddProductSheet(
                                 val qty = vi.stock.toIntOrNull() ?: 0
 
                                 val existing = existingProducts.firstOrNull {
-                                    it.itemCode.equals(code, true) &&
-                                        it.size == sz &&
-                                        it.color.equals(cl, true)
+                                    it.itemCode.equals(code, true) && it.size == sz && it.color.equals(cl, true)
                                 }
                                 if (existing != null) {
                                     batch.update(
@@ -616,7 +516,7 @@ private fun AddProductSheet(
                                 }
                             }
                             batch.commit().await()
-                            Toast.makeText(context, "Stock သိမ်းဆည်းပြီးပါပြီ — $code", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, "Saved — $code", Toast.LENGTH_LONG).show()
                             onDismiss()
                         } catch (e: Exception) {
                             Toast.makeText(context, "Error: ${e.message}", Toast.LENGTH_LONG).show()
@@ -627,19 +527,18 @@ private fun AddProductSheet(
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = Gold2, contentColor = EspressoDark),
                 shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth().height(52.dp)
+                modifier = Modifier.fillMaxWidth().height(50.dp)
             ) {
                 if (saving) {
-                    CircularProgressIndicator(color = EspressoDark, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
+                    CircularProgressIndicator(color = EspressoDark, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
                 } else {
-                    Text("Stock သိမ်းဆည်းမည်", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                    Text("Save Stock", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
                 }
             }
         }
     }
 }
 
-// ============= EDIT PRODUCT SHEET =============
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EditProductSheet(
@@ -670,36 +569,28 @@ private fun EditProductSheet(
                 .padding(bottom = 20.dp)
                 .verticalScroll(rememberScrollState())
         ) {
-            Text("ပစ္စည်း ပြင်ဆင်ရန်", fontWeight = FontWeight.ExtraBold, color = Navy, fontSize = 17.sp)
-            Spacer(Modifier.height(4.dp))
+            Text("Edit Product", fontWeight = FontWeight.ExtraBold, color = Navy, fontSize = 16.5.sp)
+            Spacer(Modifier.height(3.dp))
             Text("Item Code: ${initial.itemCode}", color = Muted, fontSize = 11.5.sp)
 
             Spacer(Modifier.height(14.dp))
             OutlinedTextField(
                 value = category,
                 onValueChange = { category = it },
-                label = { Text("အမျိုးအစားနာမည်") },
+                label = { Text("Category Name", fontSize = 11.sp) },
                 singleLine = true,
-                shape = RoundedCornerShape(13.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(9.dp))
             OutlinedTextField(
                 value = price,
                 onValueChange = { price = it.filter { c -> c.isDigit() } },
-                label = { Text("ဈေးနှုန်း (Ks)") },
+                label = { Text("Price (Ks)", fontSize = 11.sp) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                shape = RoundedCornerShape(13.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(Modifier.height(12.dp))
-            Text(
-                "Stock အရေအတွက်ကို 'Stock ဖြည့်မည်' ခလုတ်နဲ့ပဲ ပြောင်းနိုင်ပါသည်။",
-                color = Muted,
-                fontSize = 11.sp,
-                lineHeight = 16.sp
             )
 
             Spacer(Modifier.height(16.dp))
@@ -712,18 +603,13 @@ private fun EditProductSheet(
                             val col = db.collection("shops").document(shopId).collection("products")
                             val pVal = price.toIntOrNull() ?: 0
                             val catName = category.trim()
-                            // Update ALL variants of same itemCode
-                            val allVariants = col.whereEqualTo("itemCode", initial.itemCode)
-                            val snap = allVariants.get().await()
+                            val snap = col.whereEqualTo("itemCode", initial.itemCode).get().await()
                             val batch = db.batch()
                             snap.documents.forEach { doc ->
-                                batch.update(doc.reference, mapOf(
-                                    "categoryName" to catName,
-                                    "price" to pVal
-                                ))
+                                batch.update(doc.reference, mapOf("categoryName" to catName, "price" to pVal))
                             }
                             batch.commit().await()
-                            Toast.makeText(context, "ပြင်ဆင်ချက် သိမ်းဆည်းပြီးပါပြီ", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "Updated", Toast.LENGTH_SHORT).show()
                             onDismiss()
                         } catch (e: Exception) {
                             Toast.makeText(context, "Error: ${e.message}", Toast.LENGTH_LONG).show()
@@ -734,9 +620,9 @@ private fun EditProductSheet(
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = Gold2, contentColor = EspressoDark),
                 shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth().height(52.dp)
+                modifier = Modifier.fillMaxWidth().height(50.dp)
             ) {
-                Text("သိမ်းဆည်းမည်", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                Text("Save Changes", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
             }
 
             Spacer(Modifier.height(9.dp))
@@ -744,11 +630,11 @@ private fun EditProductSheet(
                 onClick = { askDelete = true },
                 colors = ButtonDefaults.buttonColors(containerColor = Rose, contentColor = Color.White),
                 shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth().height(46.dp)
+                modifier = Modifier.fillMaxWidth().height(44.dp)
             ) {
                 Icon(Icons.Rounded.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(5.dp))
-                Text("ပစ္စည်း ဖျက်မည်", fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp)
+                Text("Delete Product", fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp)
             }
         }
     }
@@ -758,22 +644,12 @@ private fun EditProductSheet(
             onDismissRequest = { askDelete = false },
             containerColor = SurfaceWhite,
             shape = RoundedCornerShape(20.dp),
-            title = { Text("ပစ္စည်း ဖျက်မည်လား?", fontWeight = FontWeight.ExtraBold, color = Navy) },
-            text = {
-                Column {
-                    Text("${initial.itemCode} • ${initial.categoryName}", fontWeight = FontWeight.Bold, color = Navy)
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        "Size/Color အားလုံး ဖျက်သွားမည်။ ဖျက်ပြီးရင် ပြန်မရနိုင်ပါ။",
-                        color = Muted,
-                        fontSize = 12.sp
-                    )
-                }
-            },
+            title = { Text("Delete product?", fontWeight = FontWeight.ExtraBold, color = Navy) },
+            text = { Text("${initial.itemCode} · ${initial.categoryName} and all variants will be removed.", color = Muted, fontSize = 12.sp) },
             confirmButton = {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { askDelete = false }, shape = RoundedCornerShape(12.dp)) {
-                        Text("မဖျက်တော့ပါ", color = Navy, fontWeight = FontWeight.Bold)
+                        Text("Cancel", color = Navy, fontWeight = FontWeight.Bold)
                     }
                     Button(
                         onClick = {
@@ -785,7 +661,7 @@ private fun EditProductSheet(
                                     val batch = db.batch()
                                     snap.documents.forEach { batch.delete(it.reference) }
                                     batch.commit().await()
-                                    Toast.makeText(context, "ပစ္စည်း ဖျက်ပြီးပါပြီ", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, "Deleted", Toast.LENGTH_SHORT).show()
                                     onDismiss()
                                 } catch (e: Exception) {
                                     Toast.makeText(context, "Error: ${e.message}", Toast.LENGTH_LONG).show()
@@ -794,16 +670,13 @@ private fun EditProductSheet(
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Rose, contentColor = Color.White),
                         shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text("ဖျက်မည်", fontWeight = FontWeight.ExtraBold)
-                    }
+                    ) { Text("Delete", fontWeight = FontWeight.ExtraBold) }
                 }
             }
         )
     }
 }
 
-// ============= RESTOCK SHEET =============
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RestockSheet(
@@ -841,23 +714,11 @@ private fun RestockSheet(
                 .padding(bottom = 20.dp)
                 .verticalScroll(rememberScrollState())
         ) {
-            Text("Stock ဖြည့်မည်", fontWeight = FontWeight.ExtraBold, color = Navy, fontSize = 17.sp)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                "Item Code: $itemCode • $categoryName • ${formatKs(price)}",
-                color = Muted,
-                fontSize = 11.5.sp
-            )
+            Text("Add Stock", fontWeight = FontWeight.ExtraBold, color = Navy, fontSize = 16.5.sp)
+            Spacer(Modifier.height(3.dp))
+            Text("$itemCode · $categoryName · ${formatKs(price)}", color = Muted, fontSize = 11.5.sp)
 
             Spacer(Modifier.height(14.dp))
-            Text(
-                "Size / Color တစ်ခုချင်းစီ ထပ်တိုးမည့် အရေအတွက်",
-                color = Muted,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(Modifier.height(7.dp))
-
             variants.forEach { v ->
                 val add = adds[v.id] ?: 0
                 Row(
@@ -872,18 +733,10 @@ private fun RestockSheet(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(
-                            "Size ${v.size} • ${v.color}",
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Navy,
-                            fontSize = 12.5.sp
-                        )
-                        Text("လက်ရှိ: ${v.stock} ခု", color = Muted, fontSize = 10.5.sp)
+                        Text("Size ${v.size} · ${v.color}", fontWeight = FontWeight.ExtraBold, color = Navy, fontSize = 12.5.sp)
+                        Text("Current: ${v.stock}", color = Muted, fontSize = 10.5.sp)
                     }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
-                    ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         OutlinedButton(
                             onClick = { adds[v.id] = (add - 1).coerceAtLeast(0) },
                             shape = RoundedCornerShape(9.dp),
@@ -891,14 +744,8 @@ private fun RestockSheet(
                             modifier = Modifier.size(32.dp)
                         ) { Text("−", fontWeight = FontWeight.ExtraBold, color = Navy) }
 
-                        Text(
-                            "+$add",
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Emerald,
-                            fontSize = 13.5.sp,
-                            modifier = Modifier.width(34.dp),
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                        )
+                        Text("+$add", fontWeight = FontWeight.ExtraBold, color = Emerald, fontSize = 13.5.sp,
+                            modifier = Modifier.width(34.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
 
                         Button(
                             onClick = { adds[v.id] = add + 1 },
@@ -920,45 +767,36 @@ private fun RestockSheet(
                     .border(1.dp, Gold2.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
                     .padding(12.dp)
             ) {
-                Text("+ Size / Color အသစ် ထပ်ထည့်လိုပါက", color = Navy, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                Text("Add New Variant", color = Navy, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
-                        value = newSize,
-                        onValueChange = { newSize = it },
-                        placeholder = { Text("Size") },
-                        singleLine = true,
+                        value = newSize, onValueChange = { newSize = it },
+                        label = { Text("Size", fontSize = 11.sp) }, singleLine = true,
                         shape = RoundedCornerShape(11.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = SurfaceWhite,
-                            unfocusedContainerColor = SurfaceWhite
+                            focusedContainerColor = SurfaceWhite, unfocusedContainerColor = SurfaceWhite
                         ),
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
-                        value = newColor,
-                        onValueChange = { newColor = it },
-                        placeholder = { Text("Color") },
-                        singleLine = true,
+                        value = newColor, onValueChange = { newColor = it },
+                        label = { Text("Color", fontSize = 11.sp) }, singleLine = true,
                         shape = RoundedCornerShape(11.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = SurfaceWhite,
-                            unfocusedContainerColor = SurfaceWhite
+                            focusedContainerColor = SurfaceWhite, unfocusedContainerColor = SurfaceWhite
                         ),
                         modifier = Modifier.weight(1f)
                     )
                 }
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
-                    value = newQty,
-                    onValueChange = { newQty = it.filter { c -> c.isDigit() } },
-                    placeholder = { Text("အရေအတွက်") },
-                    singleLine = true,
+                    value = newQty, onValueChange = { newQty = it.filter { c -> c.isDigit() } },
+                    label = { Text("Stock Qty", fontSize = 11.sp) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     shape = RoundedCornerShape(11.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = SurfaceWhite,
-                        unfocusedContainerColor = SurfaceWhite
+                        focusedContainerColor = SurfaceWhite, unfocusedContainerColor = SurfaceWhite
                     ),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -975,24 +813,16 @@ private fun RestockSheet(
                             val col = db.collection("shops").document(shopId).collection("products")
 
                             adds.forEach { (pid, qty) ->
-                                if (qty > 0) {
-                                    batch.update(col.document(pid), "stock", FieldValue.increment(qty.toLong()))
-                                }
+                                if (qty > 0) batch.update(col.document(pid), "stock", FieldValue.increment(qty.toLong()))
                             }
 
                             val ns = newSize.trim()
                             val nc = newColor.trim()
                             val nq = newQty.toIntOrNull() ?: 0
                             if (ns.isNotBlank() && nc.isNotBlank() && nq > 0) {
-                                val existing = variants.firstOrNull {
-                                    it.size == ns && it.color.equals(nc, true)
-                                }
+                                val existing = variants.firstOrNull { it.size == ns && it.color.equals(nc, true) }
                                 if (existing != null) {
-                                    batch.update(
-                                        col.document(existing.id),
-                                        "stock",
-                                        FieldValue.increment(nq.toLong())
-                                    )
+                                    batch.update(col.document(existing.id), "stock", FieldValue.increment(nq.toLong()))
                                 } else {
                                     val newRef = col.document()
                                     batch.set(
@@ -1010,7 +840,7 @@ private fun RestockSheet(
                                 }
                             }
                             batch.commit().await()
-                            Toast.makeText(context, "Stock ဖြည့်ပြီးပါပြီ", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "Stock updated", Toast.LENGTH_SHORT).show()
                             onDismiss()
                         } catch (e: Exception) {
                             Toast.makeText(context, "Error: ${e.message}", Toast.LENGTH_LONG).show()
@@ -1021,12 +851,12 @@ private fun RestockSheet(
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = Gold2, contentColor = EspressoDark),
                 shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth().height(52.dp)
+                modifier = Modifier.fillMaxWidth().height(50.dp)
             ) {
                 if (saving) {
-                    CircularProgressIndicator(color = EspressoDark, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
+                    CircularProgressIndicator(color = EspressoDark, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
                 } else {
-                    Text("အားလုံး Stock ဖြည့်မည်", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                    Text("Save Stock", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
                 }
             }
         }
