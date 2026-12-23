@@ -73,7 +73,6 @@ fun CalendarScreen(
             .fillMaxSize()
             .background(CalBg)
     ) {
-        // Navy Status Bar + Top Header
         Row(
             modifier = Modifier
                 .fillMaxWidth()
