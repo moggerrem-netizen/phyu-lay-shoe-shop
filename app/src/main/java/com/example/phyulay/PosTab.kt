@@ -47,9 +47,11 @@ fun PosTab(
     fun cartQty(variantId: String): Int {
         return cart.firstOrNull { it.productId == variantId }?.qty ?: 0
     }
+
     fun available(v: Product): Int {
         return (v.stock - cartQty(v.id)).coerceAtLeast(0)
     }
+
     fun addToCartInternal(v: Product, qty: Int) {
         val existingIdx = cart.indexOfFirst { it.productId == v.id }
         if (existingIdx >= 0) {
@@ -68,6 +70,7 @@ fun PosTab(
             )
         }
     }
+
     fun cartStep(variantId: String, delta: Int) {
         val idx = cart.indexOfFirst { it.productId == variantId }
         if (idx < 0) return
@@ -82,7 +85,6 @@ fun PosTab(
         }
     }
 
-    // Filter by search
     val filtered = products.filter {
         search.isBlank() ||
             it.itemCode.contains(search, true) ||
@@ -100,12 +102,11 @@ fun PosTab(
             CompactSearchBox(
                 value = search,
                 onValueChange = { search = it },
-                placeholder = "Item Code / အမျိုးအစား / Size",
+                placeholder = "Search code, category, size",
                 leadingIcon = Icons.Rounded.Search
             )
         }
 
-        // Products list (grouped)
         LazyColumn(
             modifier = Modifier.weight(1f).padding(horizontal = 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -122,13 +123,18 @@ fun PosTab(
                                 Modifier.size(56.dp).clip(RoundedCornerShape(50)).background(Color(0xFFEEF2F7)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(Icons.Rounded.Search, contentDescription = null, tint = Navy, modifier = Modifier.size(26.dp))
+                                Icon(
+                                    Icons.Rounded.Search,
+                                    contentDescription = null,
+                                    tint = Navy,
+                                    modifier = Modifier.size(26.dp)
+                                )
                             }
                             Spacer(Modifier.height(10.dp))
-                            Text("မတွေ့ပါ", color = Navy, fontWeight = FontWeight.Bold)
+                            Text("No products found", color = Navy, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                "Item Code သို့မဟုတ် အမျိုးအစားနာမည်ဖြင့် ရှာပါ",
+                                "Search by item code or category",
                                 color = Muted,
                                 fontSize = 11.5.sp
                             )
@@ -139,9 +145,7 @@ fun PosTab(
                 items(grouped, key = { it.first }) { (code, items) ->
                     val first = items.first()
                     val totalAvail = items.sumOf { available(it) }
-                    NeatCard(
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 13.dp)
-                    ) {
+                    NeatCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 13.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
@@ -162,7 +166,7 @@ fun PosTab(
                                 )
                                 Spacer(Modifier.height(2.dp))
                                 Text(
-                                    "စုစုပေါင်းကျန်ရှိ — x$totalAvail",
+                                    "Available: $totalAvail",
                                     color = Muted,
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.SemiBold
@@ -177,7 +181,6 @@ fun PosTab(
                             }
                             Button(
                                 onClick = {
-                                    // Initialize picker
                                     val sizes = items.map { it.size }.distinct()
                                     val firstSize = sizes.firstOrNull { sz ->
                                         items.filter { it.size == sz }.any { available(it) > 0 }
@@ -199,7 +202,7 @@ fun PosTab(
                             ) {
                                 Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(15.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("ထည့်မည်", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                                Text("Add", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
                             }
                         }
                     }
@@ -207,7 +210,6 @@ fun PosTab(
             }
         }
 
-        // Cart preview on POS screen
         if (cart.isNotEmpty()) {
             Column(
                 modifier = Modifier
@@ -220,7 +222,7 @@ fun PosTab(
                     .padding(horizontal = 13.dp, vertical = 11.dp)
             ) {
                 Text(
-                    "CART ထဲတွင်",
+                    "IN CART",
                     color = Muted,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -233,7 +235,7 @@ fun PosTab(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            "${c.displayLabel()}",
+                            c.displayLabel(),
                             color = Navy,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
@@ -250,7 +252,6 @@ fun PosTab(
             }
         }
 
-        // Cart bar
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -260,7 +261,7 @@ fun PosTab(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column {
-                Text("Cart ($totalQty ခု)", color = Color(0xFF94A3B8), fontSize = 10.5.sp)
+                Text("Cart ($totalQty)", color = Color(0xFF94A3B8), fontSize = 10.5.sp)
                 Text(formatKs(totalKs), color = Gold, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
             }
             Button(
@@ -274,14 +275,13 @@ fun PosTab(
                 ),
                 shape = RoundedCornerShape(13.dp)
             ) {
-                Text("ငွေရှင်းမည်", fontWeight = FontWeight.ExtraBold)
+                Text("Checkout", fontWeight = FontWeight.ExtraBold)
                 Spacer(Modifier.width(4.dp))
                 Icon(Icons.Rounded.ChevronRight, contentDescription = null, modifier = Modifier.size(17.dp))
             }
         }
     }
 
-    // ============= PICKER SHEET (KEEP-OPEN) =============
     val pickCode = pickerItemCode
     if (pickCode != null) {
         val variants = products.filter { it.itemCode == pickCode }
@@ -306,7 +306,6 @@ fun PosTab(
                     .padding(bottom = 18.dp)
                     .verticalScroll(rememberScrollState())
             ) {
-                // Header
                 val first = variants.firstOrNull()
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -322,7 +321,7 @@ fun PosTab(
                         )
                         Spacer(Modifier.height(3.dp))
                         Text(
-                            "CODE: $pickCode • ${formatKs(first?.price ?: 0)}",
+                            "CODE: $pickCode · ${formatKs(first?.price ?: 0)}",
                             color = Muted,
                             fontSize = 11.5.sp
                         )
@@ -335,24 +334,22 @@ fun PosTab(
                             .clickable { pickerItemCode = null }
                             .padding(horizontal = 12.dp, vertical = 7.dp)
                     ) {
-                        Text("ပိတ်", color = Navy, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("Close", color = Navy, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
                     }
                 }
 
                 Spacer(Modifier.height(14.dp))
 
-                // Step 1: Sizes
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("၁။ Size ရွေးပါ", color = Navy, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("အပေါ်ညာထောင့် xN = ကျန်ရှိ", color = Muted, fontSize = 10.5.sp)
+                    Text("1. Select Size", color = Navy, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("xN = available", color = Muted, fontSize = 10.5.sp)
                 }
                 Spacer(Modifier.height(8.dp))
 
-                // Use FlowRow-like layout (simple rows with limited columns)
                 val rowsOfSizes = uniqueSizes.chunked(4)
                 rowsOfSizes.forEach { rowSizes ->
                     Row(
@@ -399,7 +396,6 @@ fun PosTab(
                                         fontWeight = FontWeight.ExtraBold
                                     )
                                 }
-                                // Corner badge
                                 Box(
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
@@ -417,7 +413,6 @@ fun PosTab(
                                 }
                             }
                         }
-                        // Fill remaining slots
                         repeat(4 - rowSizes.size) {
                             Spacer(Modifier.weight(1f))
                         }
@@ -427,14 +422,13 @@ fun PosTab(
 
                 Spacer(Modifier.height(10.dp))
 
-                // Step 2: Colors
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("၂။ Color ရွေးပါ", color = Navy, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("(Size $pickerSize အတွက်)", color = Muted, fontSize = 10.5.sp)
+                    Text("2. Select Color", color = Navy, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("(for Size $pickerSize)", color = Muted, fontSize = 10.5.sp)
                 }
                 Spacer(Modifier.height(8.dp))
 
@@ -495,7 +489,6 @@ fun PosTab(
 
                 Spacer(Modifier.height(12.dp))
 
-                // Step 3: Qty
                 val curAvail = if (currentVariant != null) available(currentVariant) else 0
                 val clampedQty = pickerQty.coerceIn(1, curAvail.coerceAtLeast(1))
 
@@ -511,14 +504,13 @@ fun PosTab(
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(
-                            "Size $pickerSize • $pickerColor",
+                            "Size $pickerSize · $pickerColor",
                             color = Navy,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.ExtraBold
                         )
                         Text(
-                            if (curAvail > 0) "ရွေးနိုင်သည့် အများဆုံး — x$curAvail"
-                            else "ကုန်နေပါပြီ",
+                            if (curAvail > 0) "Available — $curAvail" else "Out of stock",
                             color = Muted,
                             fontSize = 10.5.sp
                         )
@@ -565,7 +557,6 @@ fun PosTab(
 
                 Spacer(Modifier.height(11.dp))
 
-                // Mini cart info
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -577,15 +568,14 @@ fun PosTab(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row {
-                        Text("Cart ထဲတွင် — ", color = Navy, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-                        Text("$totalQty ခု", color = GoldDark, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("In Cart — ", color = Navy, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                        Text("$totalQty", color = GoldDark, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
                     }
                     Text(formatKs(totalKs), color = GoldDark, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
                 }
 
                 Spacer(Modifier.height(12.dp))
 
-                // Add to cart button
                 val pricePer = first?.price ?: 0
                 Button(
                     enabled = curAvail > 0 && clampedQty > 0,
@@ -595,9 +585,7 @@ fun PosTab(
                         if (av <= 0) return@Button
                         val useQty = clampedQty.coerceAtMost(av)
                         addToCartInternal(currentVariant, useQty)
-                        // Reset qty, keep sheet open!
                         pickerQty = 1
-                        // If selected color now depleted, auto-switch
                         if (available(currentVariant) <= 0) {
                             val alt = colorsForSize.firstOrNull { available(it) > 0 }
                             if (alt != null) pickerColor = alt.color
@@ -613,10 +601,10 @@ fun PosTab(
                     modifier = Modifier.fillMaxWidth().height(52.dp)
                 ) {
                     if (curAvail <= 0) {
-                        Text("ရွေးထားတဲ့ Size/Color ကုန်နေပါပြီ", fontWeight = FontWeight.ExtraBold, color = Muted)
+                        Text("Selected variant is out of stock", fontWeight = FontWeight.ExtraBold, color = Muted)
                     } else {
                         Text(
-                            "ဘောက်ချာထဲ ထည့်မည် (${formatKs(pricePer * clampedQty)})",
+                            "Add to Receipt (${formatKs(pricePer * clampedQty)})",
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 14.sp
                         )
@@ -626,7 +614,6 @@ fun PosTab(
         }
     }
 
-    // ============= CHECKOUT SHEET =============
     if (showCheckout) {
         CheckoutSheet(
             cart = cart,
@@ -645,7 +632,6 @@ fun PosTab(
         )
     }
 
-    // ============= RECEIPT DIALOG (after checkout) =============
     val doneSale = lastSale
     if (doneSale != null) {
         ReceiptDialog(sale = doneSale, onDismiss = { lastSale = null })
