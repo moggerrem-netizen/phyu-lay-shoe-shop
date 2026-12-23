@@ -1,19 +1,17 @@
 package com.example.phyulay
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Assessment
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.PointOfSale
 import androidx.compose.material.icons.rounded.ReceiptLong
-import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,7 +28,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShopMainScreen(profile: UserProfile, onLogout: () -> Unit) {
     val db = remember { FirebaseFirestore.getInstance() }
@@ -42,6 +39,8 @@ fun ShopMainScreen(profile: UserProfile, onLogout: () -> Unit) {
     var selectedTab by remember { mutableIntStateOf(if (isOwner) 0 else 2) }
     var showHistoryFromDashboard by remember { mutableStateOf(false) }
     var showCalendarFromDashboard by remember { mutableStateOf(false) }
+    var showStaffScreen by remember { mutableStateOf(false) }
+    var askLogout by remember { mutableStateOf(false) }
 
     var products by remember { mutableStateOf<List<Product>>(emptyList()) }
     var sales by remember { mutableStateOf<List<Sale>>(emptyList()) }
@@ -73,7 +72,14 @@ fun ShopMainScreen(profile: UserProfile, onLogout: () -> Unit) {
         }
     }
 
-    // Dashboard မှ Calendar သို့
+    if (showStaffScreen && isOwner) {
+        StaffManagementScreen(
+            shopId = shopId,
+            onBack = { showStaffScreen = false }
+        )
+        return
+    }
+
     if (showCalendarFromDashboard) {
         CalendarScreen(
             sales = sales,
@@ -82,7 +88,6 @@ fun ShopMainScreen(profile: UserProfile, onLogout: () -> Unit) {
         return
     }
 
-    // Dashboard မှ စာရင်း သို့
     if (showHistoryFromDashboard) {
         SalesHistoryScreen(
             sales = sales,
@@ -98,84 +103,102 @@ fun ShopMainScreen(profile: UserProfile, onLogout: () -> Unit) {
         containerColor = Cream,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Navy,
-                    titleContentColor = Color.White,
-                    actionIconContentColor = Gold
-                ),
-                title = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Navy)
+                    .statusBarsPadding()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
                     Text(
-                        if (isOwner) "Phyu Lay • ဆိုင်ရှင်" else "Phyu Lay • ဝန်ထမ်း",
+                        text = if (isOwner) "Phyu Lay • ဆိုင်ရှင်" else "Phyu Lay • ဝန်ထမ်း",
+                        color = Color.White,
+                        fontSize = 16.sp(),
                         fontWeight = FontWeight.Bold
                     )
-                },
-                actions = {
-                    TextButton(onClick = onLogout) {
-                        Text("Logout", color = Gold, fontWeight = FontWeight.Bold)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        if (isOwner) {
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color.White.copy(alpha = 0.08f))
+                                    .clickable { showStaffScreen = true },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Rounded.PersonAdd,
+                                    contentDescription = "ဝန်ထမ်းများ",
+                                    tint = GoldLight,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                        Text(
+                            text = "Logout",
+                            color = Gold,
+                            fontSize = 12.5.sp(),
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { askLogout = true }
+                                .padding(horizontal = 6.dp, vertical = 4.dp)
+                        )
                     }
                 }
-            )
+            }
         },
         bottomBar = {
-            NavigationBar(
-                containerColor = SurfaceWhite,
-                windowInsets = NavigationBarDefaults.windowInsets
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(SurfaceWhite)
+                    .navigationBarsPadding()
             ) {
-                if (isOwner) {
-                    NavigationBarItem(
-                        selected = selectedTab == 0,
-                        onClick = { selectedTab = 0 },
-                        icon = { Icon(Icons.Rounded.Assessment, contentDescription = null) },
-                        label = { Text("Dashboard") },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = Gold,
-                            selectedTextColor = Navy,
-                            indicatorColor = Navy,
-                            unselectedIconColor = Muted,
-                            unselectedTextColor = Muted
+                HorizontalDivider(color = LineGray, thickness = 1.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 6.dp, horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceAround,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (isOwner) {
+                        NeatBottomNavItem(
+                            selected = selectedTab == 0,
+                            icon = Icons.Rounded.Assessment,
+                            label = "Dashboard",
+                            onClick = { selectedTab = 0 }
                         )
+                        NeatBottomNavItem(
+                            selected = selectedTab == 1,
+                            icon = Icons.Rounded.Inventory2,
+                            label = "ပစ္စည်းများ",
+                            onClick = { selectedTab = 1 }
+                        )
+                    }
+                    NeatBottomNavItem(
+                        selected = selectedTab == 2,
+                        icon = Icons.Rounded.PointOfSale,
+                        label = "အရောင်းတင်",
+                        onClick = { selectedTab = 2 }
                     )
-                    NavigationBarItem(
-                        selected = selectedTab == 1,
-                        onClick = { selectedTab = 1 },
-                        icon = { Icon(Icons.Rounded.Inventory2, contentDescription = null) },
-                        label = { Text("ပစ္စည်းများ") },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = Gold,
-                            selectedTextColor = Navy,
-                            indicatorColor = Navy,
-                            unselectedIconColor = Muted,
-                            unselectedTextColor = Muted
-                        )
+                    NeatBottomNavItem(
+                        selected = selectedTab == 3,
+                        icon = Icons.Rounded.ReceiptLong,
+                        label = "စာရင်း",
+                        onClick = { selectedTab = 3 }
                     )
                 }
-                NavigationBarItem(
-                    selected = selectedTab == 2,
-                    onClick = { selectedTab = 2 },
-                    icon = { Icon(Icons.Rounded.PointOfSale, contentDescription = null) },
-                    label = { Text("အရောင်းတင်") },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = Gold,
-                        selectedTextColor = Navy,
-                        indicatorColor = Navy,
-                        unselectedIconColor = Muted,
-                        unselectedTextColor = Muted
-                    )
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 3,
-                    onClick = { selectedTab = 3 },
-                    icon = { Icon(Icons.Rounded.ReceiptLong, contentDescription = null) },
-                    label = { Text("စာရင်း") },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = Gold,
-                        selectedTextColor = Navy,
-                        indicatorColor = Navy,
-                        unselectedIconColor = Muted,
-                        unselectedTextColor = Muted
-                    )
-                )
             }
         }
     ) { padding ->
@@ -187,7 +210,6 @@ fun ShopMainScreen(profile: UserProfile, onLogout: () -> Unit) {
         ) {
             when (selectedTab) {
                 0 -> DashboardTab(
-                    products = products,
                     sales = sales,
                     onOpenHistory = { showHistoryFromDashboard = true },
                     onOpenCalendar = { showCalendarFromDashboard = true }
@@ -198,16 +220,56 @@ fun ShopMainScreen(profile: UserProfile, onLogout: () -> Unit) {
                     sales = sales,
                     shopId = shopId,
                     isOwner = isOwner,
-                    onBack = { selectedTab = 0 }
+                    onBack = { selectedTab = if (isOwner) 0 else 2 }
                 )
             }
         }
+    }
+
+    if (askLogout) {
+        AlertDialog(
+            onDismissRequest = { askLogout = false },
+            containerColor = SurfaceWhite,
+            shape = RoundedCornerShape(20.dp),
+            title = {
+                Text("Logout လုပ်မည်လား?", fontWeight = FontWeight.ExtraBold, color = Navy)
+            },
+            text = {
+                Text(
+                    "အကောင့်ထဲမှ ထွက်ပြီး Login မျက်နှာပြင်သို့ ပြန်သွားပါမည်။",
+                    color = Muted,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            },
+            confirmButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { askLogout = false },
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("မထွက်တော့ပါ", color = Navy, fontWeight = FontWeight.Bold)
+                    }
+                    Button(
+                        onClick = {
+                            askLogout = false
+                            onLogout()
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Rose,
+                            contentColor = Color.White
+                        ),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Logout", fontWeight = FontWeight.ExtraBold)
+                    }
+                }
+            }
+        )
     }
 }
 
 @Composable
 fun DashboardTab(
-    products: List<Product>,
     sales: List<Sale>,
     onOpenHistory: () -> Unit,
     onOpenCalendar: () -> Unit
@@ -220,196 +282,124 @@ fun DashboardTab(
     val todayTotal = sales.filter { todayFmt.format(Date(it.timestamp)) == today }.sumOf { it.total }
     val monthTotal = sales.filter { monthFmt.format(Date(it.timestamp)) == month }.sumOf { it.total }
 
-    val lowStock = products.filter { it.stock <= 2 }
-
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = Modifier.fillMaxSize().padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(11.dp)
     ) {
-        // ယနေ့ အရောင်းအား
+        // 1. Today Sales
         item {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
+                    .clip(RoundedCornerShape(20.dp))
                     .background(Brush.linearGradient(listOf(Navy2, Navy)))
-                    .padding(18.dp)
+                    .padding(horizontal = 18.dp, vertical = 16.dp)
             ) {
                 Column {
                     Text(
                         "ယနေ့ အရောင်းအား",
                         color = Color(0xFF94A3B8),
-                        style = MaterialTheme.typography.bodySmall
+                        fontSize = 11.sp(),
+                        fontWeight = FontWeight.SemiBold
                     )
+                    Spacer(Modifier.height(2.dp))
                     Text(
-                        "$todayTotal Ks",
+                        formatKs(todayTotal),
                         color = Gold,
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        modifier = Modifier.padding(top = 4.dp)
+                        fontSize = 26.sp(),
+                        fontWeight = FontWeight.ExtraBold
                     )
                 }
             }
         }
 
-        // ယခုလ အရောင်းအား (နှိပ်ရင် Calendar)
+        // 2. Month Sales (Calendar)
         item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-                shape = RoundedCornerShape(18.dp),
-                border = BorderStroke(1.dp, LineGray),
-                modifier = Modifier.fillMaxWidth().clickable { onOpenCalendar() }
+            NeatCard(
+                modifier = Modifier.clickable { onOpenCalendar() },
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
             ) {
                 Row(
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("ယခုလ အရောင်းအား", style = MaterialTheme.typography.bodySmall, color = Muted)
                         Text(
-                            "$monthTotal Ks",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Navy,
-                            modifier = Modifier.padding(top = 4.dp)
+                            "ယခုလ အရောင်းအား",
+                            color = Muted,
+                            fontSize = 11.sp(),
+                            fontWeight = FontWeight.SemiBold
                         )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            formatKs(monthTotal),
+                            color = Navy,
+                            fontSize = 20.sp(),
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Spacer(Modifier.height(4.dp))
                         Text(
                             "Calendar ကြည့်ရန် နှိပ်ပါ",
-                            style = MaterialTheme.typography.labelSmall,
                             color = GoldDark,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(top = 4.dp)
+                            fontSize = 11.sp(),
+                            fontWeight = FontWeight.Bold
                         )
                     }
                     Icon(
                         Icons.Rounded.ChevronRight,
                         contentDescription = null,
-                        tint = Muted
+                        tint = Muted,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
         }
 
-        // စာရင်း ကတ်
+        // 3. History Card
         item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-                shape = RoundedCornerShape(18.dp),
-                border = BorderStroke(1.dp, LineGray),
-                modifier = Modifier.fillMaxWidth().clickable { onOpenHistory() }
+            NeatCard(
+                modifier = Modifier.clickable { onOpenHistory() },
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 13.dp)
             ) {
                 Row(
-                    modifier = Modifier.padding(14.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(42.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(11.dp))
                             .background(Navy),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             Icons.Rounded.ReceiptLong,
                             contentDescription = null,
-                            tint = Gold
+                            tint = Gold,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
                             "စာရင်း",
+                            fontSize = 14.5.sp(),
                             fontWeight = FontWeight.ExtraBold,
-                            color = Navy,
-                            style = MaterialTheme.typography.titleMedium
+                            color = Navy
                         )
+                        Spacer(Modifier.height(2.dp))
                         Text(
                             "အရောင်းမှတ်တမ်းအားလုံး ကြည့်ရန်",
-                            style = MaterialTheme.typography.bodySmall,
+                            fontSize = 11.sp(),
                             color = Muted
                         )
                     }
                     Icon(
                         Icons.Rounded.ChevronRight,
                         contentDescription = null,
-                        tint = Muted
+                        tint = Muted,
+                        modifier = Modifier.size(18.dp)
                     )
-                }
-            }
-        }
-
-        // Low Stock Alert
-        item {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(top = 4.dp)
-            ) {
-                Icon(
-                    Icons.Rounded.WarningAmber,
-                    contentDescription = null,
-                    tint = Rose,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    "Stock နည်းနေသော ပစ္စည်းများ",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = Navy
-                )
-            }
-        }
-
-        if (lowStock.isEmpty()) {
-            item {
-                Text(
-                    "Stock နည်းနေတဲ့ ပစ္စည်း မရှိပါ",
-                    color = Emerald,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-        } else {
-            items(lowStock, key = { it.id }) { p ->
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, Color(0xFFFECDD3)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(Modifier.padding(12.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            val title = p.categoryName.ifBlank { p.itemCode }
-                            val colorStr = if (p.color.isNotBlank()) " • ${p.color}" else ""
-                            Text(
-                                "$title — Size ${p.size}$colorStr",
-                                fontWeight = FontWeight.Bold,
-                                color = Navy
-                            )
-                            Text(
-                                "${p.stock} ခုသာ",
-                                color = Rose,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(6.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(Color(0xFFFFE4E6))
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(0.25f)
-                                    .height(6.dp)
-                                    .background(Rose)
-                            )
-                        }
-                    }
                 }
             }
         }
