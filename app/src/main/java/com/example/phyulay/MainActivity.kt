@@ -1,5 +1,6 @@
 package com.example.phyulay
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -9,6 +10,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,6 +23,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
 
 class MainActivity : ComponentActivity() {
+    @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
@@ -26,25 +31,47 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         setContent {
-            PhyuLayTheme {
-                AppRootWithSplash()
+            val windowSize = calculateWindowSizeClass(this)
+            val prefs = remember { getSharedPreferences("phyulay_prefs", Context.MODE_PRIVATE) }
+
+            var themeMode by remember {
+                mutableStateOf(
+                    try {
+                        ThemeMode.valueOf(prefs.getString("theme_mode", "LIGHT") ?: "LIGHT")
+                    } catch (_: Exception) {
+                        ThemeMode.LIGHT
+                    }
+                )
+            }
+
+            val cycleTheme = {
+                themeMode = when (themeMode) {
+                    ThemeMode.LIGHT -> ThemeMode.DARK
+                    ThemeMode.DARK -> ThemeMode.ESPRESSO
+                    ThemeMode.ESPRESSO -> ThemeMode.LIGHT
+                }
+                prefs.edit().putString("theme_mode", themeMode.name).apply()
+            }
+
+            PhyuLayTheme(mode = themeMode) {
+                AppLaunchWithAnimation {
+                    AuthFlow(
+                        widthClass = windowSize.widthSizeClass,
+                        themeMode = themeMode,
+                        onCycleTheme = cycleTheme
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-fun AppRootWithSplash() {
-    val auth = remember { FirebaseAuth.getInstance() }
-    val isLoggedIn = remember { auth.currentUser != null }
-
-    AppLaunchWithAnimation(isLoggedIn = isLoggedIn) {
-        AuthFlow()
-    }
-}
-
-@Composable
-fun AuthFlow() {
+fun AuthFlow(
+    widthClass: WindowWidthSizeClass,
+    themeMode: ThemeMode,
+    onCycleTheme: () -> Unit
+) {
     val auth = remember { FirebaseAuth.getInstance() }
     val db = remember { FirebaseFirestore.getInstance() }
     val scope = rememberCoroutineScope()
@@ -59,7 +86,8 @@ fun AuthFlow() {
         val window = (view.context as? ComponentActivity)?.window ?: return@SideEffect
         val inShop = user != null && profile != null
         val controller = WindowCompat.getInsetsController(window, view)
-        controller.isAppearanceLightNavigationBars = inShop
+        val palette = LocalPhyuPalette.current
+        controller.isAppearanceLightNavigationBars = inShop && palette == LightPalette
         controller.isAppearanceLightStatusBars = false
     }
 
@@ -107,10 +135,16 @@ fun AuthFlow() {
                     CircularProgressIndicator(color = Gold2)
                 }
             } else {
-                ShopMainScreen(profile = p, onLogout = {
-                    auth.signOut()
-                    user = null
-                })
+                ShopMainScreen(
+                    profile = p,
+                    widthClass = widthClass,
+                    themeMode = themeMode,
+                    onCycleTheme = onCycleTheme,
+                    onLogout = {
+                        auth.signOut()
+                        user = null
+                    }
+                )
             }
         }
     }
