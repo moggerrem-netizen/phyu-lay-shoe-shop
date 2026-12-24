@@ -81,25 +81,23 @@ fun CheckoutSheet(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
-                    Text("Checkout", color = Navy, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
-                    Spacer(Modifier.height(2.dp))
-                    Text("Items — ${cart.sumOf { it.qty }}", color = Muted, fontSize = 11.5.sp)
+                    Text("Checkout", color = PrimaryText, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("${cart.sumOf { it.qty }} items", color = Muted, fontSize = 11.5.sp)
                 }
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0xFFF1F5F9))
+                        .background(SurfaceAlt)
                         .border(1.dp, LineGray, RoundedCornerShape(10.dp))
                         .clickable { if (!processing) onDismiss() }
                         .padding(horizontal = 12.dp, vertical = 7.dp)
                 ) {
-                    Text("Close", color = Navy, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Close", color = PrimaryText, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
                 }
             }
 
             Spacer(Modifier.height(12.dp))
 
-            // Cart items
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 cart.forEach { item ->
                     Row(
@@ -112,41 +110,20 @@ fun CheckoutSheet(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text(
-                                item.displayLabel(),
-                                color = Navy,
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                            Text(
-                                "${formatNum(item.price)} × ${item.qty} = ${formatKs(item.price * item.qty)}",
-                                color = Muted,
-                                fontSize = 10.5.sp
-                            )
+                            Text(item.displayLabel(), color = PrimaryText, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("${formatNum(item.price)} × ${item.qty} = ${formatKs(item.price * item.qty)}", color = Muted, fontSize = 10.5.sp)
                         }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Box(
-                                modifier = Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)).background(SurfaceWhite)
-                                    .border(1.dp, LineGray, RoundedCornerShape(8.dp))
+                                modifier = Modifier.size(26.dp).clip(RoundedCornerShape(8.dp))
+                                    .background(SurfaceWhite).border(1.dp, LineGray, RoundedCornerShape(8.dp))
                                     .clickable { onStep(item.productId, -1) },
                                 contentAlignment = Alignment.Center
-                            ) { Text("−", color = Navy, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold) }
-
-                            Text(
-                                "${item.qty}",
-                                color = Navy,
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                modifier = Modifier.width(22.dp),
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                            )
-
+                            ) { Text("−", color = PrimaryText, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold) }
+                            Text("${item.qty}", color = PrimaryText, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.width(22.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                             Box(
-                                modifier = Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)).background(Navy)
-                                    .clickable { onStep(item.productId, 1) },
+                                modifier = Modifier.size(26.dp).clip(RoundedCornerShape(8.dp))
+                                    .background(Navy).clickable { onStep(item.productId, 1) },
                                 contentAlignment = Alignment.Center
                             ) { Text("+", color = Gold, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold) }
                         }
@@ -155,9 +132,7 @@ fun CheckoutSheet(
             }
 
             Spacer(Modifier.height(12.dp))
-
-            // Payment Method
-            Text("Payment Method", color = Navy, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Payment Method", color = PrimaryText, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
             Spacer(Modifier.height(7.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Cash", "KPay").forEach { m ->
@@ -183,10 +158,14 @@ fun CheckoutSheet(
             if (paymentMethod == "KPay") {
                 Spacer(Modifier.height(10.dp))
                 Column(
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp))
-                        .background(Color(0xFFFFFBEB)).border(1.5.dp, Gold2, RoundedCornerShape(13.dp)).padding(11.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(Color(0xFFFFFBEB))
+                        .border(1.5.dp, Gold2, RoundedCornerShape(13.dp))
+                        .padding(11.dp)
                 ) {
-                    Text("Transaction Ref (Last 5 digits)", color = Navy, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Transaction Ref (Last 5 digits)", color = PrimaryText, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold)
                     Spacer(Modifier.height(6.dp))
                     OutlinedTextField(
                         value = paymentRef,
@@ -205,24 +184,20 @@ fun CheckoutSheet(
             }
 
             Spacer(Modifier.height(12.dp))
-
-            // Discount
-            Text("Discount", color = Navy, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Discount", color = PrimaryText, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
             Spacer(Modifier.height(7.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("amount" to "Ks", "percent" to "%").forEach { (mode, lbl) ->
                     val sel = discountMode == mode
                     Box(
-                        modifier = Modifier.clip(RoundedCornerShape(11.dp))
-                            .background(if (sel) GoldLight else SurfaceWhite)
-                            .border(1.5.dp, if (sel) Gold2 else LineGray, RoundedCornerShape(11.dp))
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(if (sel) Gold2 else SurfaceWhite)
+                            .border(1.5.dp, if (sel) Gold else LineGray, RoundedCornerShape(11.dp))
                             .clickable { discountMode = mode }
                             .padding(horizontal = 14.dp, vertical = 9.dp)
                     ) {
-                        Text(lbl, color = if (sel) Navy else Muted, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(lbl, color = if (sel) EspressoDark else Muted, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
                     }
                 }
                 OutlinedTextField(
@@ -237,15 +212,17 @@ fun CheckoutSheet(
             }
 
             Spacer(Modifier.height(12.dp))
-
-            // Summary
             Column(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Cream)
-                    .border(1.dp, LineGray, RoundedCornerShape(14.dp)).padding(12.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Cream)
+                    .border(1.dp, LineGray, RoundedCornerShape(14.dp))
+                    .padding(12.dp)
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("Subtotal", color = Muted, fontSize = 12.sp)
-                    Text(formatKs(subtotal), color = Navy, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(formatKs(subtotal), color = PrimaryText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Spacer(Modifier.height(4.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -254,7 +231,7 @@ fun CheckoutSheet(
                 }
                 HorizontalDivider(Modifier.padding(vertical = 8.dp), color = LineGray)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Total", color = Navy, fontSize = 14.5.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Total", color = PrimaryText, fontSize = 14.5.sp, fontWeight = FontWeight.ExtraBold)
                     Text(formatKs(netTotal), color = GoldDark, fontSize = 14.5.sp, fontWeight = FontWeight.ExtraBold)
                 }
             }
@@ -277,7 +254,6 @@ fun CheckoutSheet(
             }
 
             Spacer(Modifier.height(14.dp))
-
             Button(
                 enabled = canConfirm,
                 onClick = {
@@ -313,6 +289,7 @@ fun CheckoutSheet(
                                         categoryName = it.categoryName,
                                         size = it.size,
                                         color = it.color,
+                                        cost = it.cost,
                                         price = it.price,
                                         qty = it.qty
                                     )
@@ -332,7 +309,9 @@ fun CheckoutSheet(
                             val batch = db.batch()
                             batch.set(saleRef, sale)
                             cart.forEach { item ->
-                                val prodRef = db.collection("shops").document(shopId).collection("products").document(item.productId)
+                                val prodRef = db.collection("shops")
+                                    .document(shopId).collection("products")
+                                    .document(item.productId)
                                 batch.update(prodRef, "stock", FieldValue.increment(-item.qty.toLong()))
                             }
                             batch.commit().await()
