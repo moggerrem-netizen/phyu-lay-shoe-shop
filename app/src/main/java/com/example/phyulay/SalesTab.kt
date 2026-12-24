@@ -82,7 +82,7 @@ fun SalesHistoryScreen(
                     Icon(Icons.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White)
                 }
                 Text(
-                    "History",
+                    "Sales History",
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
@@ -101,13 +101,13 @@ fun SalesHistoryScreen(
                     verticalArrangement = Arrangement.Center
                 ) {
                     Box(
-                        Modifier.size(56.dp).clip(CircleShape).background(Color(0xFFEEF2F7)),
+                        Modifier.size(56.dp).clip(CircleShape).background(SurfaceAlt),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Rounded.ReceiptLong, contentDescription = null, tint = Navy, modifier = Modifier.size(26.dp))
+                        Icon(Icons.Rounded.ReceiptLong, contentDescription = null, tint = PrimaryText, modifier = Modifier.size(26.dp))
                     }
                     Spacer(Modifier.height(10.dp))
-                    Text("No sales yet", color = Navy, fontWeight = FontWeight.Bold)
+                    Text("No sales yet", color = PrimaryText, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))
                     Text("Completed sales will appear here", color = Muted, fontSize = 11.5.sp)
                 }
@@ -119,7 +119,7 @@ fun SalesHistoryScreen(
                                 dateLabel,
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = Navy,
+                                color = PrimaryText,
                                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp)
                             )
                         }
@@ -159,7 +159,7 @@ fun SalesHistoryScreen(
                 }
             },
             title = {
-                Text("Delete Receipt?", fontWeight = FontWeight.ExtraBold, color = Navy, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                Text("Delete Receipt?", fontWeight = FontWeight.ExtraBold, color = PrimaryText, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             },
             text = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -173,11 +173,18 @@ fun SalesHistoryScreen(
                     Column(
                         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Cream).padding(10.dp)
                     ) {
-                        Text("${target.receiptNo} · ${formatKs(target.total)}", fontWeight = FontWeight.ExtraBold, color = Navy, style = MaterialTheme.typography.bodyMedium)
+                        Text("${target.receiptNo} · ${formatKs(target.total)}", fontWeight = FontWeight.ExtraBold, color = PrimaryText, style = MaterialTheme.typography.bodyMedium)
                         val payStr = if (target.paymentRef.isNotBlank()) "${target.paymentMethod} (${target.paymentRef})" else target.paymentMethod
-                        Text("$payStr · ${target.items.joinToString(", ") { it.displayLabel() }}", style = MaterialTheme.typography.labelSmall, color = Muted, modifier = Modifier.padding(top = 3.dp))
+                        Text(
+                            "$payStr · ${target.items.joinToString(", ") { it.displayLabel() }}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Muted,
+                            modifier = Modifier.padding(top = 3.dp)
+                        )
                         Spacer(Modifier.height(7.dp))
-                        Box(modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(GoldSoft).padding(horizontal = 8.dp, vertical = 3.dp)) {
+                        Box(
+                            modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(GoldSoft).padding(horizontal = 8.dp, vertical = 3.dp)
+                        ) {
                             Text("Owner only", color = GoldDark, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold)
                         }
                     }
@@ -186,7 +193,7 @@ fun SalesHistoryScreen(
             confirmButton = {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(enabled = !deleting, onClick = { deleteTarget = null }, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f)) {
-                        Text("Cancel", color = Navy, fontWeight = FontWeight.Bold)
+                        Text("Cancel", color = PrimaryText, fontWeight = FontWeight.Bold)
                     }
                     Button(
                         enabled = !deleting,
@@ -197,14 +204,30 @@ fun SalesHistoryScreen(
                                     val batch = db.batch()
                                     val saleRef = db.collection("shops").document(shopId).collection("sales").document(target.id)
                                     batch.delete(saleRef)
+
+                                    val logCol = db.collection("shops").document(shopId).collection("stockLogs")
                                     target.items.forEach { item ->
                                         if (item.productId.isNotBlank()) {
                                             val prodRef = db.collection("shops").document(shopId).collection("products").document(item.productId)
                                             batch.update(prodRef, "stock", FieldValue.increment(item.qty.toLong()))
+                                            batch.set(
+                                                logCol.document(),
+                                                StockLog(
+                                                    type = "RETURN",
+                                                    itemCode = item.itemCode,
+                                                    categoryName = item.categoryName,
+                                                    size = item.size,
+                                                    color = item.color,
+                                                    qty = item.qty,
+                                                    cost = item.cost,
+                                                    price = item.price,
+                                                    timestamp = System.currentTimeMillis()
+                                                )
+                                            )
                                         }
                                     }
                                     batch.commit().await()
-                                    Toast.makeText(context, "Receipt deleted — stock restored", Toast.LENGTH_LONG).show()
+                                    Toast.makeText(context, "Receipt deleted — stock restored & logged", Toast.LENGTH_LONG).show()
                                     deleteTarget = null
                                 } catch (e: Exception) {
                                     Toast.makeText(context, "Error: ${e.message}", Toast.LENGTH_LONG).show()
@@ -247,14 +270,14 @@ private fun TransactionRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            modifier = Modifier.size(40.dp).clip(CircleShape).background(Color(0xFFEEF2F6)),
+            modifier = Modifier.size(40.dp).clip(CircleShape).background(SurfaceAlt),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Rounded.PointOfSale, contentDescription = null, tint = Navy, modifier = Modifier.size(19.dp))
+            Icon(Icons.Rounded.PointOfSale, contentDescription = null, tint = PrimaryText, modifier = Modifier.size(19.dp))
         }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(sale.receiptNo, fontWeight = FontWeight.Bold, color = Navy, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(sale.receiptNo, fontWeight = FontWeight.Bold, color = PrimaryText, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 "$payInfo · $summaryItems",
                 fontSize = 11.sp,
@@ -280,7 +303,7 @@ private fun TransactionRow(
             }
         }
     }
-    HorizontalDivider(color = Color(0xFFF1F5F9), thickness = 1.dp)
+    HorizontalDivider(color = LineGray, thickness = 1.dp)
 }
 
 @Composable
@@ -298,7 +321,7 @@ fun ReceiptDialog(sale: Sale, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         containerColor = Cream,
         shape = RoundedCornerShape(22.dp),
-        title = { Text("Receipt", fontWeight = FontWeight.ExtraBold, color = Navy, fontSize = 16.sp) },
+        title = { Text("Receipt", fontWeight = FontWeight.ExtraBold, color = PrimaryText, fontSize = 16.sp) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState())
@@ -307,63 +330,71 @@ fun ReceiptDialog(sale: Sale, onDismiss: () -> Unit) {
                     modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFFFFDF9)).padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("PHYU LAY", fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Serif, fontSize = 18.sp, color = Navy)
-                    Text("BKK Fashion", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    Text("PHYU LAY", fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Serif, fontSize = 18.sp, color = Color(0xFF0F172A))
+                    Text("BKK Fashion", style = MaterialTheme.typography.bodySmall, color = Color(0xFF64748B))
+                    Text(
+                        "No.80 Road, Near Soe Pipe Shop, Pyinmana\nTel: 09891811115",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFF64748B),
+                        textAlign = TextAlign.Center,
+                        lineHeight = 14.sp,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
                     Spacer(Modifier.height(8.dp))
-                    Text("--------------------------------", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    Text("--------------------------------", color = Color(0xFF64748B), style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(6.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Ref No:", style = MaterialTheme.typography.bodySmall, color = Muted)
-                        Text(sale.receiptNo, style = MaterialTheme.typography.bodySmall, color = Navy, fontWeight = FontWeight.Bold)
+                        Text("Ref No:", style = MaterialTheme.typography.bodySmall, color = Color(0xFF64748B))
+                        Text(sale.receiptNo, style = MaterialTheme.typography.bodySmall, color = Color(0xFF0F172A), fontWeight = FontWeight.Bold)
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Date:", style = MaterialTheme.typography.bodySmall, color = Muted)
-                        Text(fmt.format(Date(sale.timestamp)), style = MaterialTheme.typography.bodySmall, color = Navy)
+                        Text("Date:", style = MaterialTheme.typography.bodySmall, color = Color(0xFF64748B))
+                        Text(fmt.format(Date(sale.timestamp)), style = MaterialTheme.typography.bodySmall, color = Color(0xFF0F172A))
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Payment:", style = MaterialTheme.typography.bodySmall, color = Muted)
+                        Text("Payment:", style = MaterialTheme.typography.bodySmall, color = Color(0xFF64748B))
                         val payText = if (sale.paymentRef.isNotBlank()) "${sale.paymentMethod} (${sale.paymentRef})" else sale.paymentMethod
-                        Text(payText, style = MaterialTheme.typography.bodySmall, color = Navy)
+                        Text(payText, style = MaterialTheme.typography.bodySmall, color = Color(0xFF0F172A))
                     }
                     Spacer(Modifier.height(6.dp))
-                    Text("--------------------------------", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    Text("--------------------------------", color = Color(0xFF64748B), style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(6.dp))
 
                     sale.items.forEach { item ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(item.displayLabel(), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Navy, fontWeight = FontWeight.Bold)
-                            Text(formatNum(item.price * item.qty), style = MaterialTheme.typography.bodySmall, color = Navy, fontWeight = FontWeight.Bold)
+                            Text(item.displayLabel(), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Color(0xFF0F172A), fontWeight = FontWeight.Bold)
+                            Text(formatNum(item.price * item.qty), style = MaterialTheme.typography.bodySmall, color = Color(0xFF0F172A), fontWeight = FontWeight.Bold)
                         }
                     }
 
                     Spacer(Modifier.height(6.dp))
-                    Text("--------------------------------", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    Text("--------------------------------", color = Color(0xFF64748B), style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(6.dp))
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Subtotal", style = MaterialTheme.typography.bodySmall, color = Muted)
-                        Text(formatKs(sale.subtotal), style = MaterialTheme.typography.bodySmall, color = Navy)
+                        Text("Subtotal", style = MaterialTheme.typography.bodySmall, color = Color(0xFF64748B))
+                        Text(formatKs(sale.subtotal), style = MaterialTheme.typography.bodySmall, color = Color(0xFF0F172A))
                     }
                     if (sale.discountAmount > 0) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Discount", style = MaterialTheme.typography.bodySmall, color = Muted)
-                            Text("-${formatKs(sale.discountAmount)}", style = MaterialTheme.typography.bodySmall, color = Rose)
+                            Text("Discount", style = MaterialTheme.typography.bodySmall, color = Color(0xFF64748B))
+                            Text("-${formatKs(sale.discountAmount)}", style = MaterialTheme.typography.bodySmall, color = Color(0xFFE11D48))
                         }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Total", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.ExtraBold, color = Navy)
-                        Text(formatKs(sale.total), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.ExtraBold, color = GoldDark)
+                        Text("Total", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.ExtraBold, color = Color(0xFF0F172A))
+                        Text(formatKs(sale.total), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.ExtraBold, color = Color(0xFFB8862B))
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Paid", style = MaterialTheme.typography.bodySmall, color = Muted)
-                        Text(formatKs(sale.paid), style = MaterialTheme.typography.bodySmall, color = Navy)
+                        Text("Paid", style = MaterialTheme.typography.bodySmall, color = Color(0xFF64748B))
+                        Text(formatKs(sale.paid), style = MaterialTheme.typography.bodySmall, color = Color(0xFF0F172A))
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Change", style = MaterialTheme.typography.bodySmall, color = Muted)
-                        Text(formatKs(sale.change), style = MaterialTheme.typography.bodySmall, color = Navy)
+                        Text("Change", style = MaterialTheme.typography.bodySmall, color = Color(0xFF64748B))
+                        Text(formatKs(sale.change), style = MaterialTheme.typography.bodySmall, color = Color(0xFF0F172A))
                     }
                     Spacer(Modifier.height(10.dp))
-                    Text("Thank You", style = MaterialTheme.typography.bodySmall, color = Muted, fontWeight = FontWeight.SemiBold)
+                    Text("Thank You", style = MaterialTheme.typography.bodySmall, color = Color(0xFF64748B), fontWeight = FontWeight.SemiBold)
                 }
 
                 Spacer(Modifier.height(14.dp))
@@ -390,7 +421,7 @@ fun ReceiptDialog(sale: Sale, onDismiss: () -> Unit) {
                     else {
                         Icon(Icons.Rounded.SaveAlt, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Save to Gallery", fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
+                        Text("Save to Gallery (PNG)", fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
                     }
                 }
 
@@ -428,7 +459,7 @@ fun ReceiptDialog(sale: Sale, onDismiss: () -> Unit) {
             onDismissRequest = { showPrinters = false },
             containerColor = SurfaceWhite,
             shape = RoundedCornerShape(20.dp),
-            title = { Text("Select Printer", fontWeight = FontWeight.Bold, color = Navy) },
+            title = { Text("Select Printer", fontWeight = FontWeight.Bold, color = PrimaryText) },
             text = {
                 Column {
                     printers.forEach { dev ->
@@ -445,7 +476,7 @@ fun ReceiptDialog(sale: Sale, onDismiss: () -> Unit) {
                                 }
                             },
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text(name, color = Navy, fontWeight = FontWeight.SemiBold) }
+                        ) { Text(name, color = PrimaryText, fontWeight = FontWeight.SemiBold) }
                     }
                 }
             },
