@@ -28,19 +28,14 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-private val CalBg = Color(0xFF090D16)
-private val CalCard = Color(0xFF1E293B)
-private val CalItem = Color(0xFF111827)
-private val CalBlue = Color(0xFF3B82F6)
-
 @Composable
 fun CalendarScreen(
     sales: List<Sale>,
     onBack: () -> Unit
 ) {
     var calYear by remember { mutableIntStateOf(2026) }
-    var calMonth by remember { mutableIntStateOf(11) }
-    var selectedDay by remember { mutableIntStateOf(22) }
+    var calMonth by remember { mutableIntStateOf(11) } // 0 = Jan, 11 = Dec
+    var selectedDay by remember { mutableIntStateOf(24) }
     var selectedSale by remember { mutableStateOf<Sale?>(null) }
 
     val dayKeyFmt = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
@@ -71,7 +66,7 @@ fun CalendarScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(CalBg)
+            .background(Cream)
     ) {
         Row(
             modifier = Modifier
@@ -87,7 +82,7 @@ fun CalendarScreen(
                     onClick = onBack,
                     modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.08f))
                 ) {
-                    Icon(Icons.Rounded.ArrowBack, contentDescription = "Back", tint = GoldLight, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.ArrowBack, contentDescription = "Back", tint = Gold2, modifier = Modifier.size(18.dp))
                 }
                 Spacer(Modifier.width(10.dp))
                 Column {
@@ -97,7 +92,7 @@ fun CalendarScreen(
                         fontSize = 20.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
-                    Text("Month Total: ${formatKs(monthTotal)}", color = GoldLight, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                    Text("Month Total: ${formatKs(monthTotal)}", color = Gold2, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -107,9 +102,9 @@ fun CalendarScreen(
                         selectedDay = 1
                     },
                     modifier = Modifier.size(34.dp).clip(RoundedCornerShape(9.dp))
-                        .background(Gold2.copy(alpha = 0.15f)).border(1.dp, Gold2.copy(alpha = 0.4f), RoundedCornerShape(9.dp))
+                        .background(Color.White.copy(alpha = 0.08f)).border(1.dp, Gold2.copy(alpha = 0.4f), RoundedCornerShape(9.dp))
                 ) {
-                    Icon(Icons.Rounded.ChevronLeft, contentDescription = "Prev", tint = GoldLight, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.ChevronLeft, contentDescription = "Prev", tint = Gold2, modifier = Modifier.size(18.dp))
                 }
                 IconButton(
                     onClick = {
@@ -117,9 +112,9 @@ fun CalendarScreen(
                         selectedDay = 1
                     },
                     modifier = Modifier.size(34.dp).clip(RoundedCornerShape(9.dp))
-                        .background(Gold2.copy(alpha = 0.15f)).border(1.dp, Gold2.copy(alpha = 0.4f), RoundedCornerShape(9.dp))
+                        .background(Color.White.copy(alpha = 0.08f)).border(1.dp, Gold2.copy(alpha = 0.4f), RoundedCornerShape(9.dp))
                 ) {
-                    Icon(Icons.Rounded.ChevronRight, contentDescription = "Next", tint = GoldLight, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.ChevronRight, contentDescription = "Next", tint = Gold2, modifier = Modifier.size(18.dp))
                 }
             }
         }
@@ -133,7 +128,7 @@ fun CalendarScreen(
         ) {
             Row(Modifier.fillMaxWidth()) {
                 listOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN").forEach { w ->
-                    Text(w, modifier = Modifier.weight(1f), textAlign = TextAlign.Center, color = Color(0xFF94A3B8), fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                    Text(w, modifier = Modifier.weight(1f), textAlign = TextAlign.Center, color = Muted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -150,7 +145,7 @@ fun CalendarScreen(
                                 val rec = salesByDay[key]
                                 val dayTotal = rec?.sumOf { it.total } ?: 0
                                 val isSelected = dayNum == selectedDay
-                                val isToday = (calYear == 2026 && calMonth == 11 && dayNum == 22)
+                                val isToday = (calYear == 2026 && calMonth == 11 && dayNum == 24)
                                 val valText = if (rec != null && rec.isNotEmpty()) {
                                     if (dayTotal >= 1000) "${dayTotal / 1000}K" else "$dayTotal"
                                 } else "-"
@@ -158,13 +153,20 @@ fun CalendarScreen(
                                 Box(
                                     modifier = Modifier
                                         .weight(1f).height(52.dp).clip(RoundedCornerShape(12.dp))
-                                        .background(if (isSelected) CalBlue else Color.White.copy(alpha = 0.04f))
+                                        .background(
+                                            when {
+                                                isSelected -> AccentBlue
+                                                rec != null && rec.isNotEmpty() -> Gold.copy(alpha = 0.08f)
+                                                else -> SurfaceWhite
+                                            }
+                                        )
                                         .border(
                                             1.5.dp,
                                             when {
                                                 isSelected -> Color(0xFF93C5FD)
+                                                rec != null && rec.isNotEmpty() -> Gold.copy(alpha = 0.45f)
                                                 isToday -> Gold.copy(alpha = 0.55f)
-                                                else -> Color.Transparent
+                                                else -> LineGray
                                             },
                                             RoundedCornerShape(12.dp)
                                         )
@@ -172,13 +174,13 @@ fun CalendarScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text("$dayNum", color = if (isSelected) Color.White else Color(0xFFE2E8F0), fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold)
+                                        Text("$dayNum", color = if (isSelected) Color.White else PrimaryText, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold)
                                         Text(
                                             valText,
                                             color = when {
                                                 isSelected -> Color(0xFFE0F2FE)
-                                                rec != null && rec.isNotEmpty() -> GoldLight
-                                                else -> Color(0xFF64748B)
+                                                rec != null && rec.isNotEmpty() -> GoldDark
+                                                else -> Muted
                                             },
                                             fontSize = 9.sp,
                                             fontWeight = FontWeight.Bold
@@ -195,13 +197,13 @@ fun CalendarScreen(
 
             Spacer(Modifier.height(14.dp))
 
-            Column(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(CalCard)
-                    .border(1.5.dp, Gold2.copy(alpha = 0.35f), RoundedCornerShape(18.dp)).padding(14.dp)
+            NeatCard(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(14.dp)
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("$selectedDay ${monthNames[calMonth]} $calYear", color = GoldLight, fontWeight = FontWeight.ExtraBold, fontSize = 14.5.sp)
-                    Text("${selectedSales.size} sales", color = Color(0xFF94A3B8), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Text("$selectedDay ${monthNames[calMonth]} $calYear", color = GoldDark, fontWeight = FontWeight.ExtraBold, fontSize = 14.5.sp)
+                    Text("${selectedSales.size} sales", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(formatKs(selectedSales.sumOf { it.total }), color = Emerald, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp)
@@ -211,27 +213,29 @@ fun CalendarScreen(
 
             if (selectedSales.isEmpty()) {
                 Box(Modifier.fillMaxWidth().padding(vertical = 18.dp), contentAlignment = Alignment.Center) {
-                    Text("No sales on this day", color = Color(0xFF64748B), fontSize = 12.sp)
+                    Text("No sales on this day", color = Muted, fontSize = 12.sp)
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     selectedSales.forEach { s ->
                         val payStr = if (s.paymentRef.isNotBlank()) "${s.paymentMethod} (${s.paymentRef})" else s.paymentMethod
                         val itemsStr = s.items.joinToString(", ") { it.displayLabel() }
-                        Row(
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(CalItem)
-                                .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp))
-                                .clickable { selectedSale = s }
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                        NeatCard(
+                            modifier = Modifier.fillMaxWidth().clickable { selectedSale = s },
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
                         ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(s.receiptNo, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
-                                Text("$payStr · $itemsStr", color = Color(0xFF94A3B8), fontSize = 10.5.sp, maxLines = 2, modifier = Modifier.padding(top = 2.dp))
-                                Text(timeFmt.format(Date(s.timestamp)), color = Color(0xFF64748B), fontSize = 9.5.sp, modifier = Modifier.padding(top = 2.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(s.receiptNo, color = PrimaryText, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                                    Text("$payStr · $itemsStr", color = Muted, fontSize = 10.5.sp, maxLines = 2, modifier = Modifier.padding(top = 2.dp))
+                                    Text(timeFmt.format(Date(s.timestamp)), color = Muted, fontSize = 9.5.sp, modifier = Modifier.padding(top = 2.dp))
+                                }
+                                Text("+ ${formatNum(s.total)} Ks", color = GoldDark, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
                             }
-                            Text("+ ${formatNum(s.total)} Ks", color = GoldLight, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
                         }
                     }
                 }
