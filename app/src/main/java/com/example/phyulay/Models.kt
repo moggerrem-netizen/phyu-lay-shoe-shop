@@ -12,11 +12,12 @@ data class Product(
     val id: String = "",
     val itemCode: String = "",
     val categoryName: String = "",
-    val price: Int = 0,
+    val cost: Int = 0,            // Buy price
+    val price: Int = 0,           // Sell price
     val size: String = "",
     val color: String = "",
     val stock: Int = 0,
-    val typePrefix: String = "M"  // M = ကျားဝတ်, W = မဝတ်, C = ကလေးဝတ်
+    val typePrefix: String = "M"  // M / W / C
 )
 
 data class SaleItem(
@@ -25,6 +26,7 @@ data class SaleItem(
     val categoryName: String = "",
     val size: String = "",
     val color: String = "",
+    val cost: Int = 0,
     val price: Int = 0,
     val qty: Int = 0
 ) {
@@ -48,4 +50,17 @@ data class Sale(
     val paymentMethod: String = "Cash",
     val paymentRef: String = "",
     val timestamp: Long = System.currentTimeMillis()
+)
+
+data class StockLog(
+    val id: String = "",
+    val timestamp: Long = System.currentTimeMillis(),
+    val type: String = "NEW",     // NEW | RESTOCK | RETURN
+    val itemCode: String = "",
+    val categoryName: String = "",
+    val size: String = "",
+    val color: String = "",
+    val qty: Int = 0,
+    val cost: Int = 0,
+    val price: Int = 0
 )
