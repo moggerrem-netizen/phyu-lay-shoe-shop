@@ -25,8 +25,7 @@ import java.util.UUID
 
 object ReceiptHelper {
 
-    // ===== ဆိုင်လိပ်စာနှင့် ဖုန်းနံပါတ် =====
-    private const val SHOP_ADDRESS = "ပေ 80 လမ်း, စိုး ပိုက်ဆိုင်အနီး, pyinmana"
+    private const val SHOP_ADDRESS = "No.80 Road, Near Soe Pipe Shop, Pyinmana"
     private const val SHOP_PHONE = "09891811115"
 
     private val fmt = SimpleDateFormat("dd/MM/yyyy hh:mm a", Locale.US)
@@ -65,12 +64,12 @@ object ReceiptHelper {
         y += 28f
         canvas.drawText(SHOP_ADDRESS, width / 2f, y, Paint(paint).apply {
             textAlign = Paint.Align.CENTER
-            textSize = 19f
+            textSize = 18f
         })
-        y += 26f
+        y += 24f
         canvas.drawText("Tel: $SHOP_PHONE", width / 2f, y, Paint(paint).apply {
             textAlign = Paint.Align.CENTER
-            textSize = 19f
+            textSize = 18f
         })
         y += 36f
         canvas.drawText("----------------------------------------------", 30f, y, paint)
