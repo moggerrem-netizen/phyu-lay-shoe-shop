@@ -68,7 +68,6 @@ fun StaffManagementScreen(
             .fillMaxSize()
             .background(Cream)
     ) {
-        // Navy Top Bar with status bar padding
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -95,19 +94,9 @@ fun StaffManagementScreen(
         ) {
             item {
                 NeatCard(contentPadding = PaddingValues(15.dp)) {
-                    Text(
-                        "Create New Staff Account",
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Navy,
-                        fontSize = 15.sp
-                    )
+                    Text("Create New Staff", fontWeight = FontWeight.ExtraBold, color = PrimaryText, fontSize = 15.sp)
                     Spacer(Modifier.height(4.dp))
-                    Text(
-                        "Enter name, email and password. Staff can sign in using these credentials.",
-                        color = Muted,
-                        fontSize = 11.5.sp,
-                        lineHeight = 16.sp
-                    )
+                    Text("Enter name, email and password. Staff can sign in using these credentials.", color = Muted, fontSize = 11.5.sp, lineHeight = 16.sp)
                     Spacer(Modifier.height(13.dp))
 
                     OutlinedTextField(
@@ -185,11 +174,7 @@ fun StaffManagementScreen(
                                     name = ""
                                     email = ""
                                     password = ""
-                                    Toast.makeText(
-                                        context,
-                                        "Staff account created — ${res.user?.email}",
-                                        Toast.LENGTH_LONG
-                                    ).show()
+                                    Toast.makeText(context, "Staff account created — ${res.user?.email}", Toast.LENGTH_LONG).show()
                                 } catch (e: Exception) {
                                     Toast.makeText(context, "Error: ${e.message}", Toast.LENGTH_LONG).show()
                                 } finally {
@@ -202,29 +187,19 @@ fun StaffManagementScreen(
                         shape = RoundedCornerShape(13.dp),
                         modifier = Modifier.fillMaxWidth().height(48.dp)
                     ) {
-                        if (creating) {
-                            CircularProgressIndicator(color = EspressoDark, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
-                        } else {
-                            Text("Create Staff Account", fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
-                        }
+                        if (creating) CircularProgressIndicator(color = EspressoDark, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                        else Text("Create Staff Account", fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
                     }
                 }
             }
 
             item {
-                Text(
-                    "Current Staff (${staffList.size})",
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Navy,
-                    fontSize = 14.sp
-                )
+                Text("Current Staff (${staffList.size})", fontWeight = FontWeight.ExtraBold, color = PrimaryText, fontSize = 14.sp)
             }
 
             if (staffList.isEmpty()) {
                 item {
-                    NeatCard {
-                        Text("No staff accounts yet", color = Muted, fontSize = 12.sp)
-                    }
+                    NeatCard { Text("No staff accounts yet", color = Muted, fontSize = 12.sp) }
                 }
             } else {
                 items(staffList, key = { it.uid }) { st ->
@@ -245,12 +220,7 @@ fun StaffManagementScreen(
                             }
                             Spacer(Modifier.width(11.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(
-                                    st.name.ifBlank { "Staff" },
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = Navy,
-                                    fontSize = 13.5.sp
-                                )
+                                Text(st.name.ifBlank { "Staff" }, fontWeight = FontWeight.ExtraBold, color = PrimaryText, fontSize = 13.5.sp)
                                 Text(st.email, color = Muted, fontSize = 11.sp)
                             }
                             Box(
@@ -273,23 +243,18 @@ fun StaffManagementScreen(
             onDismissRequest = { if (!deleting) deleteTarget = null },
             containerColor = SurfaceWhite,
             shape = RoundedCornerShape(22.dp),
-            title = { Text("Delete Staff Account?", fontWeight = FontWeight.ExtraBold, color = Navy, fontSize = 16.sp) },
+            title = { Text("Delete Staff Account?", fontWeight = FontWeight.ExtraBold, color = PrimaryText, fontSize = 16.sp) },
             text = {
                 Column {
-                    Text("${target.name} · ${target.email}", fontWeight = FontWeight.Bold, color = Navy, fontSize = 12.5.sp)
+                    Text("${target.name} · ${target.email}", fontWeight = FontWeight.Bold, color = PrimaryText, fontSize = 12.5.sp)
                     Spacer(Modifier.height(6.dp))
-                    Text(
-                        "This staff member will no longer be able to sign in. Sales history remains intact.",
-                        color = Muted,
-                        fontSize = 12.sp,
-                        lineHeight = 17.sp
-                    )
+                    Text("This staff member will no longer be able to sign in. Sales history remains intact.", color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
                 }
             },
             confirmButton = {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(enabled = !deleting, onClick = { deleteTarget = null }, shape = RoundedCornerShape(12.dp)) {
-                        Text("Cancel", color = Navy, fontWeight = FontWeight.Bold)
+                        Text("Cancel", color = PrimaryText, fontWeight = FontWeight.Bold)
                     }
                     Button(
                         enabled = !deleting,
