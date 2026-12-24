@@ -1,6 +1,7 @@
 package com.example.phyulay
 
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.firebase.firestore.FieldValue
@@ -79,7 +81,10 @@ fun ProductsTab(
             }
 
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).horizontalScroll(rememberScrollState()),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp)
+                    .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 FilterPill("All", filter == "all") { filter = "all" }
@@ -92,13 +97,13 @@ fun ProductsTab(
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(
-                            Modifier.size(56.dp).clip(RoundedCornerShape(50)).background(Color(0xFFEEF2F7)),
+                            Modifier.size(56.dp).clip(RoundedCornerShape(50)).background(SurfaceAlt),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Rounded.Inventory2, contentDescription = null, tint = Navy, modifier = Modifier.size(26.dp))
+                            Icon(Icons.Rounded.Inventory2, contentDescription = null, tint = PrimaryText, modifier = Modifier.size(26.dp))
                         }
                         Spacer(Modifier.height(10.dp))
-                        Text("No products yet", color = Navy, fontWeight = FontWeight.Bold)
+                        Text("No products found", color = PrimaryText, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(4.dp))
                         Text("Tap + to add new stock", color = Muted, fontSize = 11.5.sp)
                     }
@@ -169,7 +174,7 @@ fun ProductsTab(
 @Composable
 private fun FilterPill(label: String, selected: Boolean, onClick: () -> Unit) {
     val bg = if (selected) Navy else SurfaceWhite
-    val fg = if (selected) GoldLight else Muted
+    val fg = if (selected) Gold2 else Muted
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(20.dp))
@@ -193,7 +198,7 @@ private fun ProductGroupCard(
     val first = variants.firstOrNull() ?: return
     val totalStock = variants.sumOf { it.stock }
 
-    NeatCard(contentPadding = PaddingValues(14.dp)) {
+    NeatCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Top,
@@ -201,7 +206,7 @@ private fun ProductGroupCard(
         ) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(itemCode, fontWeight = FontWeight.ExtraBold, color = Navy, fontSize = 15.sp)
+                    Text(itemCode, fontWeight = FontWeight.ExtraBold, color = PrimaryText, fontSize = 15.sp)
                     if (first.categoryName.isNotBlank()) {
                         Spacer(Modifier.width(6.dp))
                         Box(
@@ -213,13 +218,18 @@ private fun ProductGroupCard(
                     }
                 }
                 Spacer(Modifier.height(3.dp))
-                Text(formatKs(first.price), color = Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "Buy: ${formatKs(first.cost)} · Sell: ${formatKs(first.price)}",
+                    color = Muted,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
             Box(
-                modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(Color(0xFFEEF2F7))
+                modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(SurfaceAlt)
                     .padding(horizontal = 10.dp, vertical = 4.dp)
             ) {
-                Text("Total: $totalStock", color = Navy, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Total $totalStock", color = PrimaryText, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold)
             }
         }
 
@@ -265,8 +275,8 @@ private fun ProductGroupCard(
                 }
                 OutlinedButton(
                     onClick = { onEdit(first) },
-                    colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFFF1F5F9), contentColor = Navy),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, LineGray),
+                    colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceAlt, contentColor = PrimaryText),
+                    border = BorderStroke(1.dp, LineGray),
                     shape = RoundedCornerShape(11.dp),
                     contentPadding = PaddingValues(horizontal = 13.dp, vertical = 10.dp)
                 ) {
@@ -294,6 +304,7 @@ private fun AddProductSheet(
     var prefix by remember { mutableStateOf("M") }
     var suffix by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("") }
+    var cost by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
     val variants = remember { mutableStateListOf(VariantInput(size = "", color = "", stock = "")) }
     var saving by remember { mutableStateOf(false) }
@@ -311,9 +322,9 @@ private fun AddProductSheet(
                 .padding(bottom = 20.dp)
                 .verticalScroll(rememberScrollState())
         ) {
-            Text("Add Stock / New Item", fontWeight = FontWeight.ExtraBold, color = Navy, fontSize = 16.5.sp)
-            Spacer(Modifier.height(3.dp))
-            Text("Select type and enter item details", color = Muted, fontSize = 11.sp)
+            Text("Add Stock / New Item", fontWeight = FontWeight.ExtraBold, color = PrimaryText, fontSize = 17.sp)
+            Spacer(Modifier.height(4.dp))
+            Text("Select type and enter item details", color = Muted, fontSize = 11.5.sp)
 
             Spacer(Modifier.height(14.dp))
             Text("Type", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -324,22 +335,22 @@ private fun AddProductSheet(
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(13.dp))
                             .background(if (sel) Navy else SurfaceWhite)
-                            .border(1.5.dp, if (sel) Navy else LineGray, RoundedCornerShape(12.dp))
+                            .border(1.5.dp, if (sel) Navy else LineGray, RoundedCornerShape(13.dp))
                             .clickable { prefix = p }
-                            .padding(vertical = 9.dp),
+                            .padding(vertical = 10.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Box(
                             modifier = Modifier.clip(RoundedCornerShape(7.dp))
-                                .background(if (sel) Gold2 else Color(0xFFE6EAF0))
+                                .background(if (sel) Gold2 else SurfaceAlt)
                                 .padding(horizontal = 8.dp, vertical = 2.dp)
                         ) {
-                            Text(p, color = if (sel) EspressoDark else Navy, fontWeight = FontWeight.ExtraBold, fontSize = 11.5.sp)
+                            Text(p, color = if (sel) EspressoDark else PrimaryText, fontWeight = FontWeight.ExtraBold, fontSize = 11.5.sp)
                         }
                         Spacer(Modifier.height(4.dp))
-                        Text(lbl, color = if (sel) GoldLight else Muted, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
+                        Text(lbl, color = if (sel) Gold2 else Muted, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
                     }
                 }
             }
@@ -370,19 +381,30 @@ private fun AddProductSheet(
             }
 
             Spacer(Modifier.height(9.dp))
+            OutlinedTextField(
+                value = category,
+                onValueChange = { category = it },
+                label = { Text("Category Name", fontSize = 11.sp) },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(Modifier.height(9.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
-                    value = category,
-                    onValueChange = { category = it },
-                    label = { Text("Category Name", fontSize = 11.sp) },
+                    value = cost,
+                    onValueChange = { cost = it.filter { c -> c.isDigit() } },
+                    label = { Text("Buy Price (Cost)", fontSize = 11.sp) },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.weight(1.2f)
+                    modifier = Modifier.weight(1f)
                 )
                 OutlinedTextField(
                     value = price,
                     onValueChange = { price = it.filter { c -> c.isDigit() } },
-                    label = { Text("Price (Ks)", fontSize = 11.sp) },
+                    label = { Text("Sell Price", fontSize = 11.sp) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     shape = RoundedCornerShape(12.dp),
@@ -450,8 +472,8 @@ private fun AddProductSheet(
 
             OutlinedButton(
                 onClick = { variants.add(VariantInput()) },
-                border = androidx.compose.foundation.BorderStroke(1.5.dp, Gold2),
-                colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFFFFFBEB), contentColor = Navy),
+                border = BorderStroke(1.5.dp, Gold2),
+                colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFFFFFBEB), contentColor = PrimaryText),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -466,13 +488,15 @@ private fun AddProductSheet(
                     suffix.isNotBlank() &&
                     category.isNotBlank() &&
                     (price.toIntOrNull() ?: 0) > 0 &&
+                    (cost.toIntOrNull() ?: 0) > 0 &&
                     variants.any { it.size.isNotBlank() && it.color.isNotBlank() && (it.stock.toIntOrNull() ?: 0) > 0 },
                 onClick = {
                     saving = true
                     scope.launch {
                         try {
                             val code = (prefix + suffix).uppercase()
-                            val pVal = price.toIntOrNull() ?: 0
+                            val costVal = cost.toIntOrNull() ?: 0
+                            val priceVal = price.toIntOrNull() ?: 0
                             val catName = category.trim()
                             val validVariants = variants.filter {
                                 it.size.isNotBlank() && it.color.isNotBlank() && (it.stock.toIntOrNull() ?: 0) > 0
@@ -480,6 +504,7 @@ private fun AddProductSheet(
 
                             val batch = db.batch()
                             val col = db.collection("shops").document(shopId).collection("products")
+                            val logCol = db.collection("shops").document(shopId).collection("stockLogs")
 
                             validVariants.forEach { vi ->
                                 val sz = vi.size.trim()
@@ -494,9 +519,24 @@ private fun AddProductSheet(
                                         col.document(existing.id),
                                         mapOf(
                                             "stock" to existing.stock + qty,
-                                            "price" to pVal,
+                                            "cost" to costVal,
+                                            "price" to priceVal,
                                             "categoryName" to catName,
                                             "typePrefix" to prefix
+                                        )
+                                    )
+                                    batch.set(
+                                        logCol.document(),
+                                        StockLog(
+                                            type = "RESTOCK",
+                                            itemCode = code,
+                                            categoryName = catName,
+                                            size = sz,
+                                            color = cl,
+                                            qty = qty,
+                                            cost = costVal,
+                                            price = priceVal,
+                                            timestamp = System.currentTimeMillis()
                                         )
                                     )
                                 } else {
@@ -506,11 +546,26 @@ private fun AddProductSheet(
                                         Product(
                                             itemCode = code,
                                             categoryName = catName,
-                                            price = pVal,
+                                            cost = costVal,
+                                            price = priceVal,
                                             size = sz,
                                             color = cl,
                                             stock = qty,
                                             typePrefix = prefix
+                                        )
+                                    )
+                                    batch.set(
+                                        logCol.document(),
+                                        StockLog(
+                                            type = "NEW",
+                                            itemCode = code,
+                                            categoryName = catName,
+                                            size = sz,
+                                            color = cl,
+                                            qty = qty,
+                                            cost = costVal,
+                                            price = priceVal,
+                                            timestamp = System.currentTimeMillis()
                                         )
                                     )
                                 }
@@ -529,11 +584,8 @@ private fun AddProductSheet(
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth().height(50.dp)
             ) {
-                if (saving) {
-                    CircularProgressIndicator(color = EspressoDark, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
-                } else {
-                    Text("Save Stock", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
-                }
+                if (saving) CircularProgressIndicator(color = EspressoDark, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                else Text("Save Stock", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
             }
         }
     }
@@ -552,6 +604,7 @@ private fun EditProductSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     var category by remember { mutableStateOf(initial.categoryName) }
+    var cost by remember { mutableStateOf(initial.cost.toString()) }
     var price by remember { mutableStateOf(initial.price.toString()) }
     var saving by remember { mutableStateOf(false) }
     var askDelete by remember { mutableStateOf(false) }
@@ -569,7 +622,7 @@ private fun EditProductSheet(
                 .padding(bottom = 20.dp)
                 .verticalScroll(rememberScrollState())
         ) {
-            Text("Edit Product", fontWeight = FontWeight.ExtraBold, color = Navy, fontSize = 16.5.sp)
+            Text("Edit Product", fontWeight = FontWeight.ExtraBold, color = PrimaryText, fontSize = 17.sp)
             Spacer(Modifier.height(3.dp))
             Text("Item Code: ${initial.itemCode}", color = Muted, fontSize = 11.5.sp)
 
@@ -583,30 +636,46 @@ private fun EditProductSheet(
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(9.dp))
-            OutlinedTextField(
-                value = price,
-                onValueChange = { price = it.filter { c -> c.isDigit() } },
-                label = { Text("Price (Ks)", fontSize = 11.sp) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = cost,
+                    onValueChange = { cost = it.filter { c -> c.isDigit() } },
+                    label = { Text("Buy Price (Cost)", fontSize = 11.sp) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    value = price,
+                    onValueChange = { price = it.filter { c -> c.isDigit() } },
+                    label = { Text("Sell Price", fontSize = 11.sp) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f)
+                )
+            }
 
             Spacer(Modifier.height(16.dp))
             Button(
-                enabled = !saving && category.isNotBlank() && (price.toIntOrNull() ?: 0) > 0,
+                enabled = !saving && category.isNotBlank() && (price.toIntOrNull() ?: 0) > 0 && (cost.toIntOrNull() ?: 0) > 0,
                 onClick = {
                     saving = true
                     scope.launch {
                         try {
                             val col = db.collection("shops").document(shopId).collection("products")
-                            val pVal = price.toIntOrNull() ?: 0
+                            val costVal = cost.toIntOrNull() ?: 0
+                            val priceVal = price.toIntOrNull() ?: 0
                             val catName = category.trim()
                             val snap = col.whereEqualTo("itemCode", initial.itemCode).get().await()
                             val batch = db.batch()
                             snap.documents.forEach { doc ->
-                                batch.update(doc.reference, mapOf("categoryName" to catName, "price" to pVal))
+                                batch.update(doc.reference, mapOf(
+                                    "categoryName" to catName,
+                                    "cost" to costVal,
+                                    "price" to priceVal
+                                ))
                             }
                             batch.commit().await()
                             Toast.makeText(context, "Updated", Toast.LENGTH_SHORT).show()
@@ -644,12 +713,12 @@ private fun EditProductSheet(
             onDismissRequest = { askDelete = false },
             containerColor = SurfaceWhite,
             shape = RoundedCornerShape(20.dp),
-            title = { Text("Delete product?", fontWeight = FontWeight.ExtraBold, color = Navy) },
+            title = { Text("Delete product?", fontWeight = FontWeight.ExtraBold, color = PrimaryText) },
             text = { Text("${initial.itemCode} · ${initial.categoryName} and all variants will be removed.", color = Muted, fontSize = 12.sp) },
             confirmButton = {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { askDelete = false }, shape = RoundedCornerShape(12.dp)) {
-                        Text("Cancel", color = Navy, fontWeight = FontWeight.Bold)
+                        Text("Cancel", color = PrimaryText, fontWeight = FontWeight.Bold)
                     }
                     Button(
                         onClick = {
@@ -694,6 +763,7 @@ private fun RestockSheet(
     var newSize by remember { mutableStateOf("") }
     var newColor by remember { mutableStateOf("") }
     var newQty by remember { mutableStateOf("") }
+    var buyPrice by remember { mutableStateOf((variants.firstOrNull()?.cost ?: 0).toString()) }
     var saving by remember { mutableStateOf(false) }
 
     val first = variants.firstOrNull() ?: return
@@ -714,9 +784,13 @@ private fun RestockSheet(
                 .padding(bottom = 20.dp)
                 .verticalScroll(rememberScrollState())
         ) {
-            Text("Add Stock", fontWeight = FontWeight.ExtraBold, color = Navy, fontSize = 16.5.sp)
+            Text("Add Stock", fontWeight = FontWeight.ExtraBold, color = PrimaryText, fontSize = 17.sp)
             Spacer(Modifier.height(3.dp))
-            Text("$itemCode · $categoryName · ${formatKs(price)}", color = Muted, fontSize = 11.5.sp)
+            Text(
+                "$itemCode · $categoryName · Buy ${formatKs(first.cost)} / Sell ${formatKs(price)}",
+                color = Muted,
+                fontSize = 11.5.sp
+            )
 
             Spacer(Modifier.height(14.dp))
             variants.forEach { v ->
@@ -733,7 +807,7 @@ private fun RestockSheet(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("Size ${v.size} · ${v.color}", fontWeight = FontWeight.ExtraBold, color = Navy, fontSize = 12.5.sp)
+                        Text("Size ${v.size} · ${v.color}", fontWeight = FontWeight.ExtraBold, color = PrimaryText, fontSize = 12.5.sp)
                         Text("Current: ${v.stock}", color = Muted, fontSize = 10.5.sp)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -742,10 +816,10 @@ private fun RestockSheet(
                             shape = RoundedCornerShape(9.dp),
                             contentPadding = PaddingValues(0.dp),
                             modifier = Modifier.size(32.dp)
-                        ) { Text("−", fontWeight = FontWeight.ExtraBold, color = Navy) }
+                        ) { Text("−", fontWeight = FontWeight.ExtraBold, color = PrimaryText) }
 
                         Text("+$add", fontWeight = FontWeight.ExtraBold, color = Emerald, fontSize = 13.5.sp,
-                            modifier = Modifier.width(34.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            modifier = Modifier.width(34.dp), textAlign = TextAlign.Center)
 
                         Button(
                             onClick = { adds[v.id] = add + 1 },
@@ -767,7 +841,7 @@ private fun RestockSheet(
                     .border(1.dp, Gold2.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
                     .padding(12.dp)
             ) {
-                Text("Add New Variant", color = Navy, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                Text("+ Add New Size / Color", color = PrimaryText, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
@@ -790,16 +864,28 @@ private fun RestockSheet(
                     )
                 }
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = newQty, onValueChange = { newQty = it.filter { c -> c.isDigit() } },
-                    label = { Text("Stock Qty", fontSize = 11.sp) }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    shape = RoundedCornerShape(11.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = SurfaceWhite, unfocusedContainerColor = SurfaceWhite
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = newQty, onValueChange = { newQty = it.filter { c -> c.isDigit() } },
+                        label = { Text("Qty", fontSize = 11.sp) }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        shape = RoundedCornerShape(11.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = SurfaceWhite, unfocusedContainerColor = SurfaceWhite
+                        ),
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = buyPrice, onValueChange = { buyPrice = it.filter { c -> c.isDigit() } },
+                        label = { Text("Buy Price", fontSize = 11.sp) }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        shape = RoundedCornerShape(11.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = SurfaceWhite, unfocusedContainerColor = SurfaceWhite
+                        ),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
 
             Spacer(Modifier.height(14.dp))
@@ -811,9 +897,32 @@ private fun RestockSheet(
                         try {
                             val batch = db.batch()
                             val col = db.collection("shops").document(shopId).collection("products")
+                            val logCol = db.collection("shops").document(shopId).collection("stockLogs")
+                            val buyVal = buyPrice.toIntOrNull() ?: first.cost
+                            var changed = false
 
                             adds.forEach { (pid, qty) ->
-                                if (qty > 0) batch.update(col.document(pid), "stock", FieldValue.increment(qty.toLong()))
+                                if (qty > 0) {
+                                    val v = variants.firstOrNull { it.id == pid }
+                                    if (v != null) {
+                                        batch.update(col.document(pid), "stock", FieldValue.increment(qty.toLong()))
+                                        batch.set(
+                                            logCol.document(),
+                                            StockLog(
+                                                type = "RESTOCK",
+                                                itemCode = itemCode,
+                                                categoryName = categoryName,
+                                                size = v.size,
+                                                color = v.color,
+                                                qty = qty,
+                                                cost = buyVal,
+                                                price = price,
+                                                timestamp = System.currentTimeMillis()
+                                            )
+                                        )
+                                        changed = true
+                                    }
+                                }
                             }
 
                             val ns = newSize.trim()
@@ -830,6 +939,7 @@ private fun RestockSheet(
                                         Product(
                                             itemCode = itemCode,
                                             categoryName = categoryName,
+                                            cost = buyVal,
                                             price = price,
                                             size = ns,
                                             color = nc,
@@ -838,6 +948,27 @@ private fun RestockSheet(
                                         )
                                     )
                                 }
+                                batch.set(
+                                    logCol.document(),
+                                    StockLog(
+                                        type = "RESTOCK",
+                                        itemCode = itemCode,
+                                        categoryName = categoryName,
+                                        size = ns,
+                                        color = nc,
+                                        qty = nq,
+                                        cost = buyVal,
+                                        price = price,
+                                        timestamp = System.currentTimeMillis()
+                                    )
+                                )
+                                changed = true
+                            }
+
+                            if (!changed) {
+                                Toast.makeText(context, "No quantity added", Toast.LENGTH_SHORT).show()
+                                saving = false
+                                return@launch
                             }
                             batch.commit().await()
                             Toast.makeText(context, "Stock updated", Toast.LENGTH_SHORT).show()
@@ -853,11 +984,8 @@ private fun RestockSheet(
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth().height(50.dp)
             ) {
-                if (saving) {
-                    CircularProgressIndicator(color = EspressoDark, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
-                } else {
-                    Text("Save Stock", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
-                }
+                if (saving) CircularProgressIndicator(color = EspressoDark, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                else Text("Save Stock", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
             }
         }
     }
