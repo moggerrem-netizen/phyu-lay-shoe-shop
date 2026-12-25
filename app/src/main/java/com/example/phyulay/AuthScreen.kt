@@ -46,7 +46,7 @@ fun AuthScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(EspressoTop, EspressoDark, EspressoBottom)
+                    listOf(Color(0xFF24170C), Color(0xFF1A120B), Color(0xFF110B06))
                 )
             )
     ) {
@@ -58,7 +58,7 @@ fun AuthScreen(
                 .clip(CircleShape)
                 .background(
                     Brush.radialGradient(
-                        listOf(Gold2.copy(alpha = 0.22f), Color.Transparent)
+                        listOf(Color(0xFFD4A14C).copy(alpha = 0.22f), Color.Transparent)
                     )
                 )
         )
@@ -77,7 +77,7 @@ fun AuthScreen(
             ) {
                 Text(
                     text = "STORE MANAGER",
-                    color = Gold2,
+                    color = Color(0xFFD4A14C),
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 3.sp
@@ -85,7 +85,7 @@ fun AuthScreen(
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = "Phyu Lay",
-                    color = GoldLight,
+                    color = Color(0xFFF3D08A),
                     fontSize = 28.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Serif
@@ -93,7 +93,7 @@ fun AuthScreen(
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = "Sign in to manage your shop",
-                    color = AuthTextMuted,
+                    color = Color(0xFFA89B8C),
                     fontSize = 12.5.sp
                 )
             }
@@ -104,9 +104,7 @@ fun AuthScreen(
                 value = email,
                 onValueChange = { email = it.trim() },
                 label = { Text("Email") },
-                leadingIcon = {
-                    Icon(Icons.Rounded.Email, contentDescription = null, tint = Gold2)
-                },
+                leadingIcon = { Icon(Icons.Rounded.Email, contentDescription = null, tint = Color(0xFFD4A14C)) },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
@@ -120,9 +118,7 @@ fun AuthScreen(
                 value = password,
                 onValueChange = { password = it },
                 label = { Text("Password") },
-                leadingIcon = {
-                    Icon(Icons.Rounded.Lock, contentDescription = null, tint = Gold2)
-                },
+                leadingIcon = { Icon(Icons.Rounded.Lock, contentDescription = null, tint = Color(0xFFD4A14C)) },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 shape = RoundedCornerShape(14.dp),
@@ -132,11 +128,7 @@ fun AuthScreen(
 
             if (error != null) {
                 Spacer(Modifier.height(10.dp))
-                Text(
-                    text = error,
-                    color = Color(0xFFFB7185),
-                    fontSize = 12.5.sp
-                )
+                Text(text = error, color = Color(0xFFFB7185), fontSize = 12.5.sp)
             }
 
             Spacer(Modifier.height(22.dp))
@@ -161,25 +153,14 @@ fun AuthScreen(
                         }
                     }
                 },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Gold2,
-                    contentColor = EspressoDark
-                ),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD4A14C), contentColor = Color(0xFF1A120B)),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth().height(52.dp)
             ) {
                 if (loading) {
-                    CircularProgressIndicator(
-                        color = EspressoDark,
-                        strokeWidth = 2.dp,
-                        modifier = Modifier.size(22.dp)
-                    )
+                    CircularProgressIndicator(color = Color(0xFF1A120B), strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
                 } else {
-                    Text(
-                        "Sign In",
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 15.sp
-                    )
+                    Text("Sign In", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
                 }
             }
 
@@ -187,7 +168,7 @@ fun AuthScreen(
 
             Text(
                 text = "Staff accounts are created by the shop owner inside the app.",
-                color = AuthTextMuted,
+                color = Color(0xFFA89B8C),
                 fontSize = 11.5.sp,
                 lineHeight = 17.sp,
                 textAlign = TextAlign.Center,
@@ -201,11 +182,11 @@ fun AuthScreen(
 private fun darkFieldColors() = OutlinedTextFieldDefaults.colors(
     focusedTextColor = Color.White,
     unfocusedTextColor = Color(0xFFF8EFE0),
-    focusedContainerColor = AuthFieldBg,
-    unfocusedContainerColor = AuthFieldBg,
-    focusedBorderColor = Gold2,
-    unfocusedBorderColor = AuthFieldBorder,
-    focusedLabelColor = GoldLight,
-    unfocusedLabelColor = AuthTextMuted,
-    cursorColor = Gold2
+    focusedContainerColor = Color(0x14FFFFFF),
+    unfocusedContainerColor = Color(0x14FFFFFF),
+    focusedBorderColor = Color(0xFFD4A14C),
+    unfocusedBorderColor = Color(0x48D4A14C),
+    focusedLabelColor = Color(0xFFF3D08A),
+    unfocusedLabelColor = Color(0xFFA89B8C),
+    cursorColor = Color(0xFFD4A14C)
 )
