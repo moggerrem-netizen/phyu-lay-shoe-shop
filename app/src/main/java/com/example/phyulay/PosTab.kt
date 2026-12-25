@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.firebase.firestore.FirebaseFirestore
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PosTab(
     shopId: String,
@@ -33,7 +34,7 @@ fun PosTab(
     db: FirebaseFirestore,
     scope: kotlinx.coroutines.CoroutineScope,
     context: Context
-) {
+) { ... }
     val cart = remember { mutableStateListOf<SaleItem>() }
     var search by remember { mutableStateOf("") }
     var pickerItemCode by remember { mutableStateOf<String?>(null) }
