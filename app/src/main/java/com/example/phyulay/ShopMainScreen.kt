@@ -202,7 +202,7 @@ fun ShopMainScreen(
                             }
                             Text(
                                 text = "Logout",
-                                color = Amber,
+                                color = AccentAmber,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 modifier = Modifier
@@ -320,7 +320,7 @@ fun ShopMainScreen(
                                     .background(Gold.copy(alpha = 0.16f))
                                     .padding(horizontal = 10.dp, vertical = 5.dp)
                             ) {
-                                Text(if (isOwner) "Owner" else "Staff", color = Amber, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold)
+                                Text(if (isOwner) "Owner" else "Staff", color = AccentAmber, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold)
                             }
                         }
                     }
@@ -403,7 +403,7 @@ private fun DockItem(icon: ImageVector, label: String, selected: Boolean, onClic
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
-            Icon(icon, contentDescription = label, tint = if (selected) Amber else Muted, modifier = Modifier.size(17.dp))
+            Icon(icon, contentDescription = label, tint = if (selected) AccentAmber else Muted, modifier = Modifier.size(17.dp))
         }
         Spacer(Modifier.height(2.dp))
         Text(label, color = if (selected) PrimaryText else Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, lineHeight = 12.sp)
@@ -543,7 +543,7 @@ fun DashboardTab(
                     modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Navy),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.History, contentDescription = null, tint = Amber, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Rounded.History, contentDescription = null, tint = AccentAmber, modifier = Modifier.size(20.dp))
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
@@ -564,7 +564,7 @@ fun DashboardTab(
                     modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Navy),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.ReceiptLong, contentDescription = null, tint = Amber, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Rounded.ReceiptLong, contentDescription = null, tint = AccentAmber, modifier = Modifier.size(20.dp))
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
