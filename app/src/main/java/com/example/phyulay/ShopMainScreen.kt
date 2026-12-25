@@ -50,7 +50,7 @@ fun ShopMainScreen(
     themeMode: ThemeMode,
     onCycleTheme: () -> Unit,
     onLogout: () -> Unit
-) {
+) { ... }
     val db = remember { FirebaseFirestore.getInstance() }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
